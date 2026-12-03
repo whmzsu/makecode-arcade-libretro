@@ -19,7 +19,7 @@
 | `rgb30b` | <PRIVATE_IP> | Powkiddy RGB30 | RK3566 1.99G / 967MB | Debian 13 / 5.10.226 | 1.22.2 | 0.3.3 | 关机 |
 | `r36sclonea` | <PRIVATE_IP> | R36S Clone Type2（RG351MP 壳，host `r36s-clone-a`） | RK3326 1.30G / 918MB | Debian 13 / **4.4.189** | 1.22.2 | 0.3.3 | 关机 |
 | `r36scloneb` | <PRIVATE_IP>（原，现被 K36 占用） | R36S Clone Type2（RG351MP 壳，host `r36s-clone-b`） | RK3326 1.30G / 918MB | Debian 13 / **4.4.189** | 1.22.2 | 0.3.3 | **离线：USB 网卡被新机 K36 拿走** |
-| `k36` | <PRIVATE_IP> | Kinhank K36（hostname/DTB 均为 `k36`/`Kinhank K36`，RK3326 克隆家族；2026-11-27 上线） | RK3326 1.30G / 918MB | Debian 13 / **4.4.189** | 1.22.2 | **0.3.11** | 在线 |
+| `k36` | **<PRIVATE_IP>**（2026-11-28 换址，原 .137） | Kinhank K36（hostname/DTB 均为 `k36`/`Kinhank K36`，RK3326 克隆家族；2026-11-27 上线） | RK3326 1.30G / 918MB | Debian 13 / **4.4.189** | 1.22.2 | **0.3.11** | 在线 |
 
 系统分布：Debian 13 ×9（本表 8 + §2 的原 `r36s`）/ ArkOS ×1（rk2023，实为 Ubuntu 19.10 底）/ muOS ×1。
 卡带目录：Debian=`/roms/makecode`、ArkOS=`~/makecode`、muOS=`/mnt/mmc/ROMS/MakeCode Arcade`。
@@ -29,7 +29,7 @@
 | 别名 | IP | 设备 | 规格 | 系统 | 核心 | 状态 |
 |---|---|---|---|---|---|---|
 | （Lakka） | <PRIVATE_IP> | Nintendo Switch OLED（Mariko） | 6 核 2.295G / 3.9GB | Lakka / L4T 4.9.140 | 0.3.3 `lakka-arm64` | 关机 |
-| `r36s`（原） | **<PRIVATE_IP>**（曾为 .81，DHCP 换址） | 初代 R36S（hostname `clone-r36s`，DTB 同为 `R36S Clone Type2`） | RK3326 1.30G | Debian 13 | **0.3.10** | 在线 |
+| `r36s`（原） | **<PRIVATE_IP>**（曾为 .81 → .78，DHCP 再换址；2026-11-28 实测） | 初代 R36S（hostname `clone-r36s`，DTB 同为 `R36S Clone Type2`） | RK3326 1.30G | Debian 13 | **0.3.10** | 在线 |
 
 - Switch 另有独立的 `nx-v*` 线（Horizon 静态库 + NRO），挂起等上游，产物同为 0.3.3。
 - Lakka 的核心在 `/storage/cores/`，卡带在 `/flash/roms/pxt64_collections/`（20 张）。
@@ -45,7 +45,7 @@
 | `rtwo` | `<DEVICE_ID>` | Motorola XT2301-5（骁龙 8 Gen 2） | **Android 16 / SDK 36** | — | 0.3.5 | RA 1.21.0 是 `targetSdk=28` 才跑得起来 |
 | `oxygen` | `<DEVICE_ID>` | Xiaomi Mi Max 2（骁龙 625） | **Android 7.1.1 / SDK 25** | — | **0.3.10**（shell 宿主） | **常规长测机**：3.7GB / data 43GB；RA 内核心未动 |
 | `hydrogen` | `<DEVICE_ID>` | Xiaomi Mi Max（一代，骁龙 650） | **Android 7.0 / SDK 24** | — | **0.3.10**（shell 宿主） | 21/21 一致（SDK<30 无 TBI） |
-| `78p01` | `<DEVICE_ID>` | 78Dian 78P01（MT6592，8×A7 1.14G / 2GB） | **Android 4.2.2 / SDK 17** | 720×1280 | 0.3.10 armv7（垫片） | **唯一纯 32 位系统** + 最低端性能样本；21/21 逐位一致 |
+| `78p01` | `<DEVICE_ID>` | 78Dian 78P01（MT6592，8×A7 1.14G / 2GB） | **Android 4.2.2 / SDK 17** | 720×1280 | 0.3.10 armv7（垫片） | **唯一纯 32 位系统** + 最低端性能样本；21/21 逐位一致。WiFi **<PRIVATE_IP>**（2026-11-28 实测，MAC `<MAC>`；与关机的 `rgb30a` 同址，DHCP 回收复用） |
 | `persee` | `<DEVICE_ID>` | Orbbec Persee 电视盒子（RK3288，4×A17 / 2GB） | **Android 5.1.1 / SDK 22**（userdebug，可 adb root） | 1920×1080 | **0.3.10 armv7（免垫片）** | **低端电视盒样本**：SDK 22 直接 dlopen 成功，证明 78P01 的缺符号是 SDK 17 特有；RA32 1.22.2 已装、Intent 直启跑卡带正常 |
 
 合计 **17 台**：10 台 Linux 掌机（§1 的 9 台 + §2 的原 `r36s`）+ 1 台 Switch(Lakka) + 6 台 Android（含 1 台电视盒子）。
