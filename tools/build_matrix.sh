@@ -102,10 +102,12 @@ fi
 mkdir -p "$DIST"
 SUMMARY="$DIST/MATRIX.md"
 : > "$SUMMARY"
+# ZIG 由 env.sh 提供（tool69 上为 /opt/mca/toolchain/bin/zig）；未 source 时回落 Windows 路径
+zig_bin="${ZIG:-$PROJ/../common tools/zig/zig.exe}"
 {
   echo "# 交叉编译矩阵"
   echo
-  echo "> 由 tools/build_matrix.sh 自动生成。zig $( "$PROJ/../common tools/zig/zig.exe" version 2>/dev/null || echo "?" )；Android 走 NDK clang"
+  echo "> 由 tools/build_matrix.sh 自动生成。zig $( "$zig_bin" version 2>/dev/null || echo "?" )；Android 走 NDK clang"
   echo
   echo "| 目标三元组 | 结果 | 大小 | 耗时 |"
   echo "|---|---|---|---|"
@@ -144,7 +146,7 @@ echo "产物：$DIST"
   echo "## 二进制自检"
   echo
   echo '```'
-  python "$HERE/inspect_binary.py" ${ok_dirs[@]+"${ok_dirs[@]}"} 2>&1 || true
+  python3 "$HERE/inspect_binary.py" ${ok_dirs[@]+"${ok_dirs[@]}"} 2>&1 || true
   echo '```'
 } >> "$SUMMARY"
 
