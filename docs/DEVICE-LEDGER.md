@@ -37,18 +37,20 @@
   2026-11-19 起 DHCP 换址到 **.78**（原 .81 已不可达），同日升 **0.3.10**；它的 hostname 是
   `clone-r36s`、DTB 也叫 `R36S Clone Type2`，**别据此判成 clone 机**——初代 R36S 刷的就是这套镜像。
 
-## 3. Android 设备（6 台，含 1 台电视盒子）
+## 3. Android 设备（7 台，含 2 台电视盒子）
 
 | 别名 | adb id | 设备 | 系统 | 屏幕 | 核心 | 用途 |
 |---|---|---|---|---|---|---|
 | G Cloud | `<DEVICE_ID>` | 罗技 G Cloud `GR0006` | Android 11 / SDK 30 | 1080×1920 @320 | 0.3.5 | 无 root，RA 里能跑；shell 宿主必 906 |
 | `rtwo` | `<DEVICE_ID>` | Motorola XT2301-5（骁龙 8 Gen 2） | **Android 16 / SDK 36** | — | 0.3.5 | RA 1.21.0 是 `targetSdk=28` 才跑得起来 |
-| `oxygen` | `<DEVICE_ID>` | Xiaomi Mi Max 2（骁龙 625） | **Android 7.1.1 / SDK 25** | — | **0.3.10**（shell 宿主） | **常规长测机**：3.7GB / data 43GB；RA 内核心未动 |
-| `hydrogen` | `<DEVICE_ID>` | Xiaomi Mi Max（一代，骁龙 650） | **Android 7.0 / SDK 24** | — | **0.3.10**（shell 宿主） | 21/21 一致（SDK<30 无 TBI） |
+| `oxygen` | `<DEVICE_ID>` | Xiaomi Mi Max 2（骁龙 625） | **Android 7.1.1 / SDK 25** | — | **0.3.10**（shell 宿主） | **常规长测机**：3.7GB / data 43GB；RA 内核心未动。WiFi **<PRIVATE_IP>**（2026-12-03 实测） |
+| `hydrogen` | `<DEVICE_ID>` | Xiaomi Mi Max（一代，骁龙 650） | **Android 7.0 / SDK 24** | — | **0.3.10**（shell 宿主） | 21/21 一致（SDK<30 无 TBI）。WiFi **<PRIVATE_IP>**（2026-12-03 实测） |
 | `78p01` | `<DEVICE_ID>` | 78Dian 78P01（MT6592，8×A7 1.14G / 2GB） | **Android 4.2.2 / SDK 17** | 720×1280 | 0.3.10 armv7（垫片） | **唯一纯 32 位系统** + 最低端性能样本；21/21 逐位一致。WiFi **<PRIVATE_IP>**（2026-11-28 实测，MAC `<MAC>`；与关机的 `rgb30a` 同址，DHCP 回收复用） |
-| `persee` | `<DEVICE_ID>` | Orbbec Persee 电视盒子（RK3288，4×A17 / 2GB） | **Android 5.1.1 / SDK 22**（userdebug，可 adb root） | 1920×1080 | **0.3.10 armv7（免垫片）** | **低端电视盒样本**：SDK 22 直接 dlopen 成功，证明 78P01 的缺符号是 SDK 17 特有；RA32 1.22.2 已装、Intent 直启跑卡带正常 |
+| `persee` | `<DEVICE_ID>` | Orbbec Persee 电视盒子（RK3288，4×A17 / 2GB） | **Android 5.1.1 / SDK 22**（userdebug，可 adb root） | 1920×1080 | **0.3.10 armv7（免垫片）** | **低端电视盒样本**：SDK 22 直接 dlopen 成功，证明 78P01 的缺符号是 SDK 17 特有；RA32 1.22.2 已装、Intent 直启跑卡带正常。WiFi **<PRIVATE_IP>**（2026-12-03 实测） |
+| H96 Max M2 | `<PRIVATE_IP>:5555`（网络 adb） | 宇视/ RockChip `XY3528`（RK3528，`rk3528_box`）电视盒子 | **Android 13 / SDK 33**（有 root） | 1920×1080 | **0.3.11 arm64**（RA 内） | 2026-12-03 新上线并一条龙部署：RA 1.22.2 aarch64（NAS `apps/apk/RetroArch_aarch64.apk`）、core 装进 app 内部目录、64 卡带在 `/sdcard/roms/makecode`、Pong 出画正常。**坑：必须 `pm grant` READ/WRITE_EXTERNAL_STORAGE，否则卡带不可见黑屏** |
+| H96 Max M2 #2 | `<PRIVATE_IP>:5555`（网络 adb） | 宇视/ RockChip `XY3528`（RK3528）电视盒子，serial `<DEVICE_ID>`（.127 那台是 …03687） | **Android 13 / SDK 33**（有 root） | 1920×1080 | **0.3.11 arm64**（RA 内） | 2026-12-03 同款第二台，一条龙同流程部署（RA 1.22.2 + 私有目录核心 + 64 卡带 + `pm grant`），Pong 出画正常 |
 
-合计 **17 台**：10 台 Linux 掌机（§1 的 9 台 + §2 的原 `r36s`）+ 1 台 Switch(Lakka) + 6 台 Android（含 1 台电视盒子）。
+合计 **19 台**：10 台 Linux 掌机（§1 的 9 台 + §2 的原 `r36s`）+ 1 台 Switch(Lakka) + 8 台 Android（含 3 台电视盒子）。
 
 2026-11-19 部署 0.3.10（linux-arm64 md5 `005a7c49ffa27139813f54365bd73387`，733 880 B）：
 - **rgb30c / cubexx / r36s（原 .78）** 三台升级，golden 三例与基线逐位一致

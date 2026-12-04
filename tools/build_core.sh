@@ -12,14 +12,14 @@
 #   contract_test.exe              假前端契约自检（不需要卡带）
 #   build/vm_smoke.exe             独立 VM 宿主（官方 ABI 直调）
 #
-# 环境变量：ZIG（默认 <项目父目录>/common tools/zig/zig.exe）
+# 环境变量：ZIG（默认 <项目父目录>/common_tools/zig/zig.exe）
 
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PROJ="$(cd "$HERE/.." && pwd)"
 CORE="$PROJ/core"
-ZIG="${ZIG:-$PROJ/../common tools/zig/zig.exe}"
+ZIG="${ZIG:-$PROJ/../common_tools/zig/zig.exe}"
 PXTAPP="$PROJ/runtime/pxtapp"
 BUILD="$CORE/build"
 OBJV="$BUILD/vm_objs"

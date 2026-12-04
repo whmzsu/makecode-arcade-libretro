@@ -140,7 +140,7 @@ zig 的 libc++ 用 `#include_next <math.h>` 找 C 数学头，而 bionic 的数�
 | 编译器 | `$NDK/toolchains/llvm/prebuilt/<host>/bin/clang++.exe` |
 | 目标 | `--target=aarch64-linux-android21`（64 位）；armeabi-v7a 走 `armv7a-linux-androideabi21`（32 位，2026-11-17 起同入发版矩阵） |
 | sysroot | clang 自动按自身路径定位，无需显式传 |
-| NDK 位置 | `$ANDROID_NDK_HOME`，缺省回落到 `../common tools/android-ndk-r27c` |
+| NDK 位置 | `$ANDROID_NDK_HOME`，缺省回落到 `../common_tools/android-ndk-r27c` |
 
 两个必要的链接参数：
 

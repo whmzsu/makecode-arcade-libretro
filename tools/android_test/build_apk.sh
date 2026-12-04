@@ -8,7 +8,7 @@
 #   lib/<abi>/libmca_core.so  ← 被测核心（原样拷进去，名字必须是这个，runner 按名 dlopen）
 #
 # 依赖（Windows Git Bash 下的位置都能自动找到）：
-#   NDK   $ANDROID_NDK_HOME 或 ../common tools/android-ndk-r27c
+#   NDK   $ANDROID_NDK_HOME 或 ../common_tools/android-ndk-r27c
 #   SDK   $ANDROID_HOME 或 ~/AppData/Local/Android/Sdk（要 build-tools + platforms/android-30）
 #   JDK   命令行里有 java/keytool（apksigner 要用）
 
@@ -43,7 +43,7 @@ esac
 
 [ -f "$CORE" ] || { echo "找不到核心: $CORE（先跑 tools/build_target.sh ${TRIPLE}${API}）" >&2; exit 2; }
 
-NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-$PROJ/../common tools/android-ndk-r27c}}"
+NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-$PROJ/../common_tools/android-ndk-r27c}}"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/AppData/Local/Android/Sdk}}"
 [ -d "$NDK" ] || { echo "找不到 NDK: $NDK" >&2; exit 2; }
 [ -d "$SDK" ] || { echo "找不到 SDK: $SDK" >&2; exit 2; }

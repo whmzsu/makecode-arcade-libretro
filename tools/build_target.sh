@@ -10,7 +10,7 @@
 # 编译器选择：
 #   * 非 Android：zig cc / zig c++（自带 libc 头，无需交叉工具链）
 #   * Android   ：NDK 自带 clang（官方路径；zig 自带 libc++ 与 bionic 头版本不匹配）
-#                 NDK 位置：$ANDROID_NDK_HOME，或默认 ../common tools/android-ndk-r27c
+#                 NDK 位置：$ANDROID_NDK_HOME，或默认 ../common_tools/android-ndk-r27c
 #                 API 级别写在三元组末尾（21/24/...）
 #
 # 产物：core/dist/<triple>/makecode_arcade_libretro.{so|dll|dylib}
@@ -27,7 +27,7 @@ TRIPLE="${1:?usage: build_target.sh <triple|native>}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PROJ="$(cd "$HERE/.." && pwd)"
 CORE="$PROJ/core"
-ZIG="${ZIG:-$PROJ/../common tools/zig/zig.exe}"
+ZIG="${ZIG:-$PROJ/../common_tools/zig/zig.exe}"
 PXTAPP="$PROJ/runtime/pxtapp"
 
 # 源文件清单的唯一真源：core/sources.mk（Makefile / Android.mk / 另两个
@@ -69,10 +69,10 @@ mkdir -p "$OBJV" "$OBJC" "$DIST"
 
 # Android：定位 NDK clang
 if [ -z "${CXX:-}" ]; then
-  NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-$PROJ/../common tools/android-ndk-r27c}}"
+  NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-$PROJ/../common_tools/android-ndk-r27c}}"
   if [ ! -d "$NDK" ]; then
     echo "找不到 Android NDK：$NDK" >&2
-    echo "请设置 ANDROID_NDK_HOME 或把 NDK 放到 common tools/ 下" >&2
+    echo "请设置 ANDROID_NDK_HOME 或把 NDK 放到 common_tools/ 下" >&2
     exit 2
   fi
   # 取 prebuilt/<host> 目录（windows-x86_64 / linux-x86_64 / darwin-x86_64）

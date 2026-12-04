@@ -435,7 +435,7 @@ jobs:
           set -u
           log=out/ci-zig.log
           mkdir -p out
-          # 与本地发版同一份脚本、同一组参数；ZIG 覆盖默认的 common tools 路径
+          # 与本地发版同一份脚本、同一组参数；ZIG 覆盖默认的 common_tools 路径
           if ! ZIG=zig tools/build_target.sh ${{ matrix.triple }} > "$log" 2>&1; then
             first=$(grep -n -m1 'error:' "$log" | cut -d: -f1 || true)
             if [ -n "${first:-}" ]; then

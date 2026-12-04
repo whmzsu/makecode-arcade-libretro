@@ -161,10 +161,10 @@ for cross-referencing.
 |---|---|---|
 | bash | Running the .sh scripts | Git Bash is enough on Windows |
 | GNU make | Building via `core/Makefile` (or the official CI) | Git Bash on Windows has no make; use the `prebuilt/windows-x86_64/bin/make.exe` shipped with the NDK, or just `tools/build_core.sh` (no make required) |
-| zig ≥ 0.17 | Compiling the core (the only build dependency) | `zig cc`/`zig c++` act as the compiler driver. By default it looks for `<project parent>/common tools/zig/`; override with the `ZIG` environment variable |
+| zig ≥ 0.17 | Compiling the core (the only build dependency) | `zig cc`/`zig c++` act as the compiler driver. By default it looks for `<project parent>/common_tools/zig/`; override with the `ZIG` environment variable |
 | Python 3 | Test and packaging scripts | stdlib only, no pip installs |
 | node + npm | Converting cartridges (in the **makecode-arcade-cartconv** repo, next row) | Dependency list in its `vm-build/` (lockfile pins pxt-arcade@4.2.1 + pxt-core@13.2.1; node_modules is not committed) |
-| Android NDK | Cross-compiling Android targets only | Verified with r27c. Set `ANDROID_NDK_HOME`, or place it at `<project parent>/common tools/android-ndk-r27c` |
+| Android NDK | Cross-compiling Android targets only | Verified with r27c. Set `ANDROID_NDK_HOME`, or place it at `<project parent>/common_tools/android-ndk-r27c` |
 
 In short: **just want to build the core and run tests** → zig is enough;
 **want your own game as a `.pxt64`** → export it from the official IDE (one-time
@@ -192,9 +192,10 @@ make -C core platform=win64 CC="zig cc -target x86_64-windows-gnu" \
                             CXX="zig c++ -target x86_64-windows-gnu"
 ```
 
-> If the zig path contains spaces, `make CC=...` gets split by the shell.
-> `tools/make_local.sh` already handles this (generates a wrapper script and
-> passes that to make):
+> `zig cc` / `zig c++` are "executable + subcommand", while make splits
+> `CC=...` on spaces — so `make CC="zig cc -target ..."` breaks (likewise if
+> the zig path itself contains spaces). `tools/make_local.sh` already handles
+> this (generates a wrapper script and passes that to make):
 >
 > ```bash
 > tools/make_local.sh            # native platform

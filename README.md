@@ -153,10 +153,10 @@ makecode_arcade/
 |---|---|---|
 | bash | 跑所有 .sh 脚本 | Windows 用 Git Bash 即可 |
 | GNU make | 用 `core/Makefile` 构建（或官方 CI） | Windows 的 Git Bash 不带 make；可用 NDK 自带的 `prebuilt/windows-x86_64/bin/make.exe`，或直接用 `tools/build_core.sh`（不依赖 make） |
-| zig ≥ 0.17 | 编译 core（唯一编译依赖） | `zig cc`/`zig c++` 当编译驱动。默认找 `<项目父目录>/common tools/zig/`，也可用环境变量 `ZIG` 指定可执行文件路径 |
+| zig ≥ 0.17 | 编译 core（唯一编译依赖） | `zig cc`/`zig c++` 当编译驱动。默认找 `<项目父目录>/common_tools/zig/`，也可用环境变量 `ZIG` 指定可执行文件路径 |
 | Python 3 | 测试与打包脚本 | 只用标准库，无需 pip 装包 |
 | node + npm | 转换卡带（在 **makecode-arcade-cartconv** 仓库，见下行） | 依赖清单在其 `vm-build/`（锁文件锁定 pxt-arcade@4.2.1 + pxt-core@13.2.1；node_modules 不入库） |
-| Android NDK | 仅交叉编译 Android 目标 | r27c 验证过。`ANDROID_NDK_HOME` 环境变量，或放 `<项目父目录>/common tools/android-ndk-r27c` |
+| Android NDK | 仅交叉编译 Android 目标 | r27c 验证过。`ANDROID_NDK_HOME` 环境变量，或放 `<项目父目录>/common_tools/android-ndk-r27c` |
 
 即：**只想编译 core 跑测试** → zig 就够；**想把自己的游戏变成 `.pxt64`** →
 官方在线 IDE 配一次就能直接导出（见〈拿到 `.pxt64`〉，什么都不用装）；
@@ -181,8 +181,9 @@ make -C core platform=win64 CC="zig cc -target x86_64-windows-gnu" \
                             CXX="zig c++ -target x86_64-windows-gnu"
 ```
 
-> zig 的路径若带空格，`make CC=...` 会被 shell 拆开。`tools/make_local.sh`
-> 已经封装好这件事（生成包装脚本再传给 make）：
+> `zig cc` / `zig c++` 是「可执行文件 + 子命令」的形式，而 make 的 `CC=...`
+> 按空格拆开，直接写 `make CC="zig cc -target ..."` 会被拆断（zig 路径带空格时同理）。
+> `tools/make_local.sh` 已经封装好这件事（生成包装脚本再传给 make）：
 >
 > ```bash
 > tools/make_local.sh            # 本机平台

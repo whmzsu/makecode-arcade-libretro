@@ -7,10 +7,11 @@
 #   ./make_local.sh linux-x64     # Linux x86_64，glibc 2.17 基线
 #   ./make_local.sh clean [目标]  # 清理该目标的产物与对象
 #
-# 为什么要这层封装：make 的 CC/CXX 变量是按空格切分后再拼进 shell 命令的，
-# zig 若装在带空格的路径下（本机是 "common tools/zig"），直接
-# `make CC="/path/to/zig cc"` 会在空格处断掉。这里生成两个两行的包装脚本，
-# 把带空格的路径关在脚本里，再让 make 用它们。
+# 为什么要这层封装：make 的 CC/CXX 变量按空格切分后再拼进 shell 命令，而
+# `zig cc` / `zig c++` 是「可执行文件 + 子命令」的形式，还要带 -target 参数；
+# 直接写 `make CC="zig cc -target ..."` 会被拆断（zig 路径带空格时同理）。
+# 这里生成两个两行的包装脚本，把可执行文件、子命令和 target 参数关在脚本里，
+# 让 make 只拿到一个路径当 CC/CXX。
 #
 # 产物位置与 CI 完全一致：core/makecode_arcade_libretro.{dll,so,dylib}
 
@@ -18,7 +19,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PROJ="$(cd "$HERE/.." && pwd)"
-ZIG="${ZIG:-$PROJ/../common tools/zig/zig.exe}"
+ZIG="${ZIG:-$PROJ/../common_tools/zig/zig.exe}"
 MAKE="${MAKE:-make}"
 
 if [ ! -x "$ZIG" ]; then

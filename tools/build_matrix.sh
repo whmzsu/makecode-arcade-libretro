@@ -103,7 +103,7 @@ mkdir -p "$DIST"
 SUMMARY="$DIST/MATRIX.md"
 : > "$SUMMARY"
 # ZIG 由 env.sh 提供（tool69 上为 /opt/mca/toolchain/bin/zig）；未 source 时回落 Windows 路径
-zig_bin="${ZIG:-$PROJ/../common tools/zig/zig.exe}"
+zig_bin="${ZIG:-$PROJ/../common_tools/zig/zig.exe}"
 {
   echo "# 交叉编译矩阵"
   echo
