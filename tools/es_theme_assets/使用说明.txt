@@ -1,0 +1,77 @@
+MakeCode Arcade 掌机安装包 —— 使用说明
+========================================
+
+给 ArkOS / Debian 系掌机的 EmulationStation 添加 MakeCode Arcade：
+自动补 ES 菜单入口、建游戏目录、装系统图标，让 makecode 出现在前端列表里。
+
+【适用】ArkOS / Debian 系固件 + EmulationStation 前端的掌机（R36S / RGB30 等常见开源掌机）。
+【不适用】muOS（cubexx 等，主题体系不同）、Android 设备（没有 EmulationStation）。
+
+----------------------------------------
+前置条件（想真正玩游戏才需要）
+----------------------------------------
+1. RetroArch 核心：makecode_arcade_libretro.so
+   从项目 Releases 下载对应平台的核心包，解压出 .so 文件放到
+   /home/ark/.config/retroarch/cores/（或你的 RetroArch cores 目录）。
+   install.sh 会自动检测并提示。
+2. 游戏卡带：.pxt64 文件，放到 /roms/makecode/（脚本会自动创建该目录）。
+
+只装核心、不跑本包的话，ES 菜单里不会出现 MakeCode Arcade 入口。
+
+----------------------------------------
+一键安装（推荐）
+----------------------------------------
+1. 解压本 zip，把整个 mca-es-themes-v1 文件夹拷到掌机上（比如 /home/ark/ 或 U 盘）。
+2. 在掌机上开终端（SSH 或自带终端），进入该文件夹：
+     cd mca-es-themes-v1
+     bash install.sh
+   脚本会依次：
+   - 在 es_systems.cfg 里补 makecode 系统入口（已存在则跳过；改前自动备份 .bak-mca）
+   - 创建 /roms/makecode 游戏目录（没有 /roms 时用 /roms2）
+   - 给设备上已安装的主题补 MakeCode 图标/背景素材（主题没装就跳过）
+   - 检测 RetroArch 核心是否已装
+   - 重启 EmulationStation
+   需要 root 权限；不是 root 时脚本会尝试 sudo。
+3. 重启后，ES 系统列表里出现「MakeCode Arcade」，把 .pxt64 卡带放进
+   /roms/makecode/ 就能玩了。
+
+只想装某几个主题的素材：
+     bash install.sh replica switch
+
+----------------------------------------
+脚本都改了哪些东西（方便回滚）
+----------------------------------------
+- /etc/emulationstation/es_systems.cfg
+  追加一个 makecode 系统；首次修改前备份为 es_systems.cfg.bak-mca，
+  恢复原样直接用备份覆盖回去即可。
+- /roms/makecode/（新建目录）
+- /etc/emulationstation/themes/es-theme-*/ 下的 makecode 素材文件（仅新增/覆盖同名）
+- 脚本不会修改任何主题原有的 theme.xml 和系统配置。
+
+----------------------------------------
+各主题实际用到的素材
+----------------------------------------
+  nes-box       makecode/system.png, background_icon.png, theme.xml
+  freeplay      makecode/system.png, buttons.svg
+  minimal-arkos art/makecode.png
+  replica       logos/makecode.svg
+  sagabox       _art/logos/makecode.png, _art/characters/makecode.png, makecode/theme.xml
+  sagamodern    _art/logos/{color,white}/makecode.jpg,
+                _art/backgrounds{,30,32,43}/makecode.jpg, makecode/theme.xml
+  saganx        _art/art/makecode.jpg, makecode/theme.xml
+  simply-basic  _art/logos/makecode.png, makecode/theme.xml
+  switch        _art/artwork/makecode.jpg, makecode/theme.xml
+
+----------------------------------------
+常见问题
+----------------------------------------
+Q: ES 列表里没有出现 MakeCode Arcade？
+A: 说明 es_systems.cfg 里已有同名系统或脚本跳过了；检查 es_systems.cfg 里有没有
+   <name>makecode</name>。另外部分固件 ES 重启后需要重新进入一次。
+
+Q: 出现了入口但进游戏黑屏？
+A: 核心没装或卡带路径不对。确认 makecode_arcade_libretro.so 在 RetroArch cores
+   目录里、.pxt64 卡带在 /roms/makecode/ 里。
+
+Q: 图标还是旧的？
+A: 退出 EmulationStation 重新进入；若仍不对，重启掌机。

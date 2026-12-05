@@ -17,9 +17,9 @@
 | `rk2023` | <PRIVATE_IP> | Powkiddy RK2023 | RK3566 1.99G / 964MB | **Ubuntu 19.10** / 4.19.172（glibc 2.30） | **1.19.1** | 0.3.3 | 关机 |
 | `rgb30a` | <PRIVATE_IP> | Powkiddy RGB30 | RK3566 1.99G / 967MB | Debian 13 / 5.10.226 | 1.22.2 | 0.3.3 | 关机 |
 | `rgb30b` | <PRIVATE_IP> | Powkiddy RGB30 | RK3566 1.99G / 967MB | Debian 13 / 5.10.226 | 1.22.2 | 0.3.3 | 关机 |
-| `r36sclonea` | <PRIVATE_IP> | R36S Clone Type2（RG351MP 壳，host `r36s-clone-a`） | RK3326 1.30G / 918MB | Debian 13 / **4.4.189** | 1.22.2 | 0.3.3 | 关机 |
+| `r36sclonea` | <PRIVATE_IP> | R36S Clone Type2（RG351MP 壳，host 实测 `r36s-clone-b`，镜像预置与别名无关） | RK3326 1.30G / 918MB | Debian 13 / **4.4.189** | 1.22.2 | 0.3.3 | 关机（12-05 短暂在线验证过 es_theme_assets 主题安装路径，此前已有 makecode 部署） |
 | `r36scloneb` | <PRIVATE_IP>（原，现被 K36 占用） | R36S Clone Type2（RG351MP 壳，host `r36s-clone-b`） | RK3326 1.30G / 918MB | Debian 13 / **4.4.189** | 1.22.2 | 0.3.3 | **离线：USB 网卡被新机 K36 拿走** |
-| `k36` | **<PRIVATE_IP>**（2026-11-28 换址，原 .137） | Kinhank K36（hostname/DTB 均为 `k36`/`Kinhank K36`，RK3326 克隆家族；2026-11-27 上线） | RK3326 1.30G / 918MB | Debian 13 / **4.4.189** | 1.22.2 | **0.3.11** | 在线 |
+| `k36` | **<PRIVATE_IP>**（2026-11-28 换址，原 .137） | Kinhank K36（hostname/DTB 均为 `k36`/`Kinhank K36`，RK3326 克隆家族；2026-11-27 上线；**红色外壳**，用户口中的"红色机器"） | RK3326 1.30G / 918MB | Debian 13 / **4.4.189** | 1.22.2 | **0.3.11** | 在线 |
 
 系统分布：Debian 13 ×9（本表 8 + §2 的原 `r36s`）/ ArkOS ×1（rk2023，实为 Ubuntu 19.10 底）/ muOS ×1。
 卡带目录：Debian=`/roms/makecode`、ArkOS=`~/makecode`、muOS=`/mnt/mmc/ROMS/MakeCode Arcade`。
@@ -29,7 +29,7 @@
 | 别名 | IP | 设备 | 规格 | 系统 | 核心 | 状态 |
 |---|---|---|---|---|---|---|
 | （Lakka） | <PRIVATE_IP> | Nintendo Switch OLED（Mariko） | 6 核 2.295G / 3.9GB | Lakka / L4T 4.9.140 | 0.3.3 `lakka-arm64` | 关机 |
-| `r36s`（原） | **<PRIVATE_IP>**（曾为 .81 → .78，DHCP 再换址；2026-11-28 实测） | 初代 R36S（hostname `clone-r36s`，DTB 同为 `R36S Clone Type2`） | RK3326 1.30G | Debian 13 | **0.3.10** | 在线 |
+| `r36s`（原） | **<PRIVATE_IP>**（曾为 .81 → .78，DHCP 再换址；2026-11-28 实测） | 初代 R36S（hostname `clone-r36s`，DTB 同为 `R36S Clone Type2`） | RK3326 1.30G | Debian 13 | **0.3.10** | 关机（12-05 下线；**后续掌机测试用 k36 代替，系统同为 Debian 13**） |
 
 - Switch 另有独立的 `nx-v*` 线（Horizon 静态库 + NRO），挂起等上游，产物同为 0.3.3。
 - Lakka 的核心在 `/storage/cores/`，卡带在 `/flash/roms/pxt64_collections/`（20 张）。
@@ -147,8 +147,17 @@
 - 换系统后 host key 变了 → 先 `ssh-keygen -R <ip>`，否则 `Host key verification failed`。
 - R36S Clone 恢复镜像后 `/home/ark` 是 777，sshd `StrictModes` 拒公钥 → `chmod 755 ~`。
 - 全新镜像默认 ssh disabled、家目录 700、`fluidsynth`/`mpris-proxy` 全局自启。
+
 - Switch/Lakka 只开密码认证（root/root），Windows 下需要原生 askpass exe（`zig cc` 编 20 行
   C 程序打印 `$ASKPASS_PW`），cmd 脚本会静默失败。
+
+**EmulationStation 主题/图标**
+
+> 素材已入库 `tools/es_theme_assets/`（含生成脚本、安装脚本、各主题取图规则与踩坑），设备部署用 `bash tools/es_theme_assets/install.sh <host> [theme ...]`。普通玩家分发用 `dist/mca-es-themes-v1.zip`（`package_user.py` 生成，放 Release 资产）：设备本地 `bash install.sh` 依次补 es_systems.cfg makecode 入口（模板 `es_systems_makecode.xml`，备份 `.bak-mca`）→ 建 `/roms/makecode` → 补已装主题素材 → 检测 RA 核心 → 重启 ES；2026-12-05 在 r36s 实测全通。
+- 当前主题（2026-12-05 核实）：`rgb30c` = **`es-theme-replica`**（用户反复切主题试素材，已不是 sagabox）；`r36s` / `k36` = `es-theme-nes-box`。12-03 把 makecode 图标只加进 nes-box，所以 rgb30c 一开始看不到。
+- sagabox 按系统取图只有两个路径：`_art/logos/${system.theme}.png`（图标）与 `_art/characters/${system.theme}.png`（系统页大图/背景，1080×1080 透明底），系统目录只放文字描述。2026-12-05 已补 `_art/logos/makecode.png`（复用 nes-box 的 1000×287 `system.png`）、`_art/characters/makecode.png`（本地生成的透明底紫色 MakeCode 横幅，带柔和阴影）与 `makecode/theme.xml`，`sudo systemctl restart emulationstation` 后生效，用户确认 OK。
+- 同日把 rgb30c 上装的 **8 套主题全部补齐**：freeplay `makecode/{system.png,buttons.svg}`；replica `logos/makecode.svg`（**纯 path SVG**：potrace 灰字 `#c6c7c6` + 官方四色方块图标；ES 渲染器不支持 `<image>`，base64 内嵌 PNG 会让整个 system view 空白）；simply-basic `_art/logos/makecode.png`；sagamodern `_art/logos/{color,white}/makecode.jpg` + 四套比例背景 `_art/backgrounds*/makecode.jpg`；saganx `_art/art/makecode.jpg`；switch `_art/artwork/makecode.jpg`；加 nes-box / sagabox。各主题的系统目录补 `makecode/theme.xml` 文字描述（freeplay/replica 无此目录）。换主题后重启 ES 即可。sagamodern 的 `_art/backgrounds{30,32,43}/` 三种比例**不能用同一张 853×480**（应为 480×480 / 480×320 / 640×480），且首版深蓝渐变（亮度 ~20）看起来像空白；2026-12-05 已重做明亮像素风（天蓝+草地+彩色方块）并按正确尺寸落位；white logo 需把紫底抠透明只留白字+彩条，否则整块染白。
+- `r36s` / `k36`（ArkOS，各 5 套主题）2026-12-05 补了 nes-box 之外的 4 套：freeplay `makecode/{system.png,buttons.svg}`、replica `logos/makecode.svg`（同上纯 path 版）、switch `_art/artwork/makecode.jpg` + `makecode/theme.xml`、minimal-arkos `art/makecode.png`（1000×287，`art/${system.theme}.png`）。安装脚本 `.workbuddy/tmp/mca-icons/install-arkos.sh`，两台 ES 已重启。cubexx 是 muOS，走自己的主题体系，不适用 ES `es-theme-*`。
 
 **部署操作（cubexx 是 BusyBox）**
 - 无 `tar -z` → 用 `gzip -dc x.tgz | tar x -C dir` 或**直接 `scp` 传文件**（2026-11-10 补升
