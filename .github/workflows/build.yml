@@ -33,8 +33,8 @@
 # 32 位口径（2026-11-17 起）：A 方案 GC 旁路表进 main 后，PXT64 布局在
 # 32 位平台上已可用（3DS/Vita 真机线同一路径）。CI 的 32 位 job 既做构建
 # 回归兜底，也进发版矩阵（release job 出 12 个主包：8 个 64 位含 macOS
-# 两架构 + 4 个 32 位）；32 位运行时 golden 依旧在本地跑（宿主是 32 位进程，CI 的
-# 64 位 Python 载不了）。3DS/Vita/Switch 前端整包由 3ds-vita.yml / nx.yml
+# 两架构 + 4 个 32 位）；runtime-32 用 i386 容器里的 32 位 Python 真正加载
+# x86 发版构型，跑 golden、reinit、panic 自愈与崩溃夹具。3DS/Vita/Switch 前端整包由 3ds-vita.yml / nx.yml
 # 在同一 core-v* tag 上上传到同一个 Release。
 #   behavior-miniretro：真 aarch64 硬件 runner（ubuntu-24.04-arm，公开仓库
 #     免费）上用第三方前端 miniretro 跑 900 帧冒烟 —— 行为层验证
@@ -42,7 +42,7 @@
 #     "契约全绿但画面画错了"的断言
 #   macos-verify：发版 dylib 在 GitHub macOS runner（arm64 + x64）上真 dlopen
 #     + golden 三例 + --reinit，macOS 产物唯一一次真实系统加载验证
-#   pxt-patches：14 个必要补丁是否还在（不编译，几秒）
+#   pxt-patches：19 个必要补丁是否还在（不编译，几秒）
 #   crash-regression：3 张回归夹具盯 PATCH 13/14（两处整数除零）与 15（加载失败可见）
 #   buildbot-sim：模拟官方收录 make 路径剩余 3 个交叉目标（win-i686 /
 #     linux-i686 / linux-aarch64），收录前提前断言不会红灯
@@ -54,7 +54,7 @@ on:
   push:
     branches: [main]
     tags: ['core-v*']
-    # 纯文档提交不必跑 19 个 job（md、docs/ 下的图与报告、LICENSE 都不进产物）。
+    # 纯文档提交不必跑 21 个 job（md、docs/ 下的图与报告、LICENSE 都不进产物）。
     # 只要改动里有一个非忽略文件，整条 workflow 照常跑。
     #
     # 注意：paths-ignore 对 tag push 同样生效（GitHub 按"tag 指向的 commit 改了
@@ -492,6 +492,48 @@ jobs:
 
 
 
+  # ------------------------------------------- 32 位运行时行为回归
+  # 编译出 32 位 .so 不代表它能在 32 位进程里正确运行。这里用 i386 容器
+  # 同时提供 32 位 Python 和 32 位 Zig：ctypes 真正 dlopen 发版同构型核心，
+  # 跑同一套跨位宽 golden 基线，外加 reinit、panic 自愈和崩溃夹具。
+  runtime-32:
+    name: runtime-32 (i386 golden + lifecycle)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # 不把整个 job 放进 i386 container：actions/checkout 的 Node runtime 是
+      # x86_64，在 32 位 rootfs 里无法启动。宿主 checkout，Docker 只负责编译
+      # 与运行；bind mount 让 out/runtime32 的证据回到宿主供 artifact 上传。
+      - name: 32 位编译 + golden + reinit + panic + 崩溃夹具
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD:/work" -w /work i386/debian:bookworm-slim bash -lc '
+            set -euo pipefail
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends python3 ca-certificates curl xz-utils git file libstdc++6
+            cd /tmp
+            curl -fsSLo zig.tar.xz https://ziglang.org/download/0.17.0/zig-x86-linux-0.17.0.tar.xz
+            zigdir="$(tar -tf zig.tar.xz | sed -n '1s|/.*||p')"
+            tar -xJf zig.tar.xz
+            export PATH="/tmp/$zigdir:$PATH"
+            test "$(zig version)" = "0.17.0"
+            cd /work
+            ZIG=zig tools/build_target.sh x86-linux-gnu.2.17
+            test "$(python3 -c "import struct; print(struct.calcsize(\"P\") * 8)")" = "32"
+            file core/dist/x86-linux-gnu.2.17/makecode_arcade_libretro.so | grep -q "ELF 32-bit.*Intel 80386"
+            bash tools/runtime_regress.sh core/dist/x86-linux-gnu.2.17/makecode_arcade_libretro.so out/runtime32
+          '
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: runtime-32-failure
+          path: out/runtime32
+          if-no-files-found: ignore
+          retention-days: 14
+
   # ------------------------------------------- 独立前端交叉验证（miniretro）
   # miniretro（davidgfnet/miniretro）是第三方极简 CLI libretro 前端，专为
   # 自动化测试 core 设计。价值：自研 libretro_host.py 对 libretro API 的
@@ -839,8 +881,40 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: 校验 14 个 pxt/宿主侧补丁（--strict 还查未登记编号）
+      - name: 校验 19 个 pxt/宿主侧补丁（--strict 还查未登记编号）
         run: python3 tools/check_pxt_patches.py --strict
+
+  # ------------------------------------------------------- pxt64 解析层 Fuzz
+  # 复用本地同款 clang + ASAN + libFuzzer 目标。PR 每次 60 秒，重点覆盖
+  # 镜像头、段表、字符串/缓冲区长度；崩溃样本随 artifact 保留，可直接复现。
+  fuzz-pxt:
+    name: fuzz-pxt (ASAN + libFuzzer 60s)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 clang
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends clang
+
+      - name: 编译并运行 fuzz 60 秒
+        run: tools/fuzz_pxt.sh -max_total_time=60 -print_final_stats=1
+
+      - name: 保留 fuzz 证据与崩溃样本
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-pxt-evidence
+          path: |
+            out/fuzz/fuzz.log
+            out/fuzz/crash-*
+            out/fuzz/timeout-*
+            out/fuzz/oom-*
+            out/fuzz/seeds/*.pxt64
+          if-no-files-found: ignore
+          retention-days: 14
 
   # --------------------------------------------------- 末帧哈希（golden hash）
   # 契约测试断言的是"API 用对了"；这里断言"画面还是那张画面"。VM 语义、渲染
@@ -1327,76 +1401,14 @@ jobs:
           echo "== 产物 =="
           ls -l core/dist/release
 
-      # 发版前的硬断言：少一个包、或 .info 版本与 tag 对不上，都别发出去
-      - name: 校验发行包与 tag 一致
+      # 发版前的精确清单断言：12 主包 + 5 debuginfo + 3 平台包，文件名、
+      # 平台核心、.info 版本任一不符都阻断。test tag 的 -test 后缀不属于
+      # .info 版本，因此以源码 kCoreVersion 为唯一版本真源。
+      - name: 校验发行包精确清单与版本
         run: |
-          set -euo pipefail
-          tag="${GITHUB_REF#refs/tags/}"
-          ver="${tag#core-v}"
-          # test tag（core-v0.3.9-test）里的 .info 版本仍是 0.3.9，
-          # 校验时剥掉 -test 后缀；正式 tag 无后缀不受影响。
-          ver="${ver%%-*}"
-          # 主包 12 个；五个 ELF strip 平台（linux-x64/linux-arm64/linux-x86/
-          # linux-armhf/lakka-arm64）各带一个 -debuginfo.zip。macOS 两个 dylib
-          # 包不 strip、无 debuginfo。分开计数，数量不对就红。
-          n_main=0; n_dbg=0
-          for z in core/dist/release/*.zip; do
-            case "$z" in
-              *-debuginfo.zip) n_dbg=$((n_dbg + 1)) ;;
-              *)               n_main=$((n_main + 1)) ;;
-            esac
-          done
-          [ "$n_main" -eq 12 ] || { echo "::error::期望 12 个主包，实际 $n_main"; exit 1; }
-          [ "$n_dbg" -eq 5 ] || { echo "::error::期望 5 个 debuginfo 包，实际 $n_dbg"; exit 1; }
-          for z in core/dist/release/*.zip; do
-            # debuginfo 包没有 .info（它只是符号原件），单独计数，别混进版本断言
-            case "$z" in *-debuginfo.zip) continue ;; esac
-            got=$(python3 -c "import sys,zipfile,re;d=zipfile.ZipFile(sys.argv[1]).read('makecode_arcade_libretro.info').decode();print(re.search(r'display_version = \"([^\"]+)\"',d).group(1))" "$z")
-            [ "$got" = "$ver" ] || { echo "::error file=$z::.info 版本 $got 与 tag $ver 不符"; exit 1; }
-            # 包里必须真有一个可加载的核心二进制：只校验版本/数量曾经放过了
-            # v0.3.1 的 Windows 包（只有 .pdb、没有 .dll），玩家装不上才发现。
-            # 用单行 -c 而不是 heredoc：heredoc 正文顶到第 0 列会截断 YAML 块
-            python3 -c "import sys,zipfile;n=zipfile.ZipFile(sys.argv[1]).namelist();ok=[x for x in n if x in ('makecode_arcade_libretro.dll','makecode_arcade_libretro.so','makecode_arcade_libretro.dylib')];sys.exit(0 if ok else f'包里没有核心二进制，实际内容 {n}')" "$z" \
-              || { echo "::error file=$z::包里没有核心二进制"; exit 1; }
-            echo "  $(basename "$z") -> $got"
-          done
-
-          # 平台资产：3DS / Vita / Switch 三个 zip，缺一不可。逐字节校验由
-          # 各被调 workflow 的构建 job 做过；这里断言「zip 在、非空、且
-          # 同时含核心文件 + info」。
-          for z in makecode_arcade_ctr.zip makecode_arcade_vita.zip makecode_arcade_switch.zip; do
-            [ -s "core/dist/platform/$z" ] || { echo "::error::平台资产缺失或为空 $z"; exit 1; }
-          done
-          python3 -c "
-          import sys, zipfile
-          pairs = [('core/dist/platform/makecode_arcade_ctr.zip', ('makecode_arcade_libretro.cia','makecode_arcade_libretro.info')),
-                   ('core/dist/platform/makecode_arcade_vita.zip', ('makecode_arcade_libretro.self','makecode_arcade_libretro.info'))]
-          for z, need in pairs:
-              n = set(zipfile.ZipFile(z).namelist())
-              missing = [x for x in need if x not in n]
-              if missing:
-                  sys.exit(f'{z} 缺 {missing}，实际 {sorted(n)}')
-              print(f'  {z}: {sorted(n)}')
-          "
-          # 三份 info 全部同源（core.info.in 模板 + kCoreVersion）：ctr/vita
-          # zip 内的 makecode_arcade_libretro.info 由 3ds-vita.yml 从模板生成，桌面
-          # 10 包与 Switch zip 的 makecode_arcade_libretro.info 由各自
-          # 打包步生成。这里统一断言 display_version 对齐 tag。
-          python3 -c "
-          import sys, zipfile, re
-          for z, info in [('core/dist/platform/makecode_arcade_ctr.zip', 'makecode_arcade_libretro.info'),
-                          ('core/dist/platform/makecode_arcade_vita.zip', 'makecode_arcade_libretro.info'),
-                          ('core/dist/platform/makecode_arcade_switch.zip', 'makecode_arcade_libretro.info')]:
-              d = zipfile.ZipFile(z).read(info).decode()
-              got = re.search(r'display_version = \"([^\"]+)\"', d)
-              assert got, f'{z} 的 {info} 缺 display_version'
-              assert 'display_name' in d and 'supported_extensions = \"pxt64\"' in d, f'{z} 的 {info} 关键字段缺失'
-              print(f'  {info} @ {z.split(chr(47))[-1]} -> {got.group(1)}')
-          "
-          # Switch zip 里那份的版本必须对齐 tag（其余两份在生成步已对过）
-          got=$(python3 -c "import sys,zipfile,re;d=zipfile.ZipFile(sys.argv[1]).read('makecode_arcade_libretro.info').decode();print(re.search(r'display_version = \"([^\"]+)\"',d).group(1))" core/dist/platform/makecode_arcade_switch.zip)
-          [ "$got" = "$ver" ] || { echo "::error::Switch .info 版本 $got 与 tag $ver 不符"; exit 1; }
-          echo "  平台资产 3 个 zip 齐全，info 全部同源、版本 -> $got"
+          python3 tools/release_manifest.py \
+            core/dist/release core/dist/platform core/src/libretro_core.cpp \
+            --tag "$GITHUB_REF_NAME"
 
       # 「装一遍再发」：数量与版本对了不代表平台级选项对了。0.3.8 首版就是
       # 数量/版本全过、但 lakka 包缺 DF_1_NODELETE（退出即 139 的修复没吃到），
@@ -1406,6 +1418,12 @@ jobs:
           set -euo pipefail
           python3 -m pip install --quiet --disable-pip-version-check pefile
           python3 tools/verify_release.py core/dist/release core/src/libretro_core.cpp
+
+      - name: 生成 SHA256 发版清单
+        run: |
+          python3 tools/release_manifest.py \
+            core/dist/release core/dist/platform core/src/libretro_core.cpp \
+            --output core/dist/release/MANIFEST.json
 
       - name: 创建 Release 并上传
         env:
@@ -1439,8 +1457,9 @@ jobs:
           fi
           body=(--notes-file "$combined")
           # 全部资产一次上传：12 主包 + 5 debuginfo + 3 个平台 zip
-          # （ctr/vita/switch，各含 core 文件 + info）。--clobber 让重跑幂等。
-          assets=(core/dist/release/*.zip core/dist/platform/*)
+          # （ctr/vita/switch，各含 core 文件 + info）+ SHA256 清单。
+          # --clobber 让重跑幂等。
+          assets=(core/dist/release/*.zip core/dist/release/MANIFEST.json core/dist/platform/*)
           if gh release view "$tag" >/dev/null 2>&1; then
             # 重跑（重推 tag / 手动 rerun）时更新而不是报错
             gh release upload "$tag" "${assets[@]}" --clobber

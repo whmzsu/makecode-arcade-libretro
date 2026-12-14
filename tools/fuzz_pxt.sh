@@ -27,7 +27,7 @@ RUN_ARGS=(-max_total_time=120)
 for a in "$@"; do
   case "$a" in
     --rebuild) REBUILD=1 ;;
-    *)         RUN_ARGS=("$a") ;;
+    *)         RUN_ARGS+=("$a") ;;
   esac
 done
 
@@ -68,8 +68,16 @@ echo "== 跑 fuzz（种子 $(ls "$SEED_DIR"/*.pxt64 2>/dev/null | wc -l) 个）"
 # 于是把 "operator new" 和 xfree 配成一对报 mismatch —— 生产构建里两者都是
 # malloc 家族，不存在这个问题。不开这个开关，fuzz 第一秒就会停在这里。
 # -rss_limit_mb：VM 镜像+GC 堆不小，给足；-timeout：单次输入 10s，超了就是可疑卡死
+# pxt 校验器会把每个坏输入的诊断写到 stdout，60 秒能产生几十 MB 噪音。
+# stdout 单独落盘，libFuzzer/ASAN 的 stderr 才是 CI 需要的进度与崩溃证据。
+set +e
 (cd "$OUT" && ASAN_OPTIONS="alloc_dealloc_mismatch=0:detect_leaks=0" \
-  "$BIN" "${RUN_ARGS[@]}" -timeout=10 -rss_limit_mb=3072 "$SEED_DIR") 2>&1 | tee "$OUT/fuzz.log"
+  "$BIN" "${RUN_ARGS[@]}" -timeout=10 -rss_limit_mb=3072 "$SEED_DIR") \
+  > "$OUT/fuzz-target.log" 2> "$OUT/fuzz.log"
+rc=$?
+set -e
+# 完整日志留档；控制台只打末尾，避免损坏输入的诊断刷屏 CI。
+tail -80 "$OUT/fuzz.log"
 
 echo
 if ls "$OUT"/crash-* >/dev/null 2>&1; then
@@ -78,4 +86,5 @@ if ls "$OUT"/crash-* >/dev/null 2>&1; then
   echo "   复现：$BIN <样本>" >&2
   exit 1
 fi
+[ "$rc" -eq 0 ] || { echo "!! fuzz 进程退出码 $rc（详见 $OUT/fuzz.log）" >&2; exit "$rc"; }
 echo "无崩溃。语料已写入 $SEED_DIR（下次启动更快）"
