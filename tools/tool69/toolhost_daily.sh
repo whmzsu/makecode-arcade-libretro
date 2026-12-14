@@ -3,7 +3,7 @@
 #
 # 做三件事：
 #   1) arm64 chroot 里跑 21 张语料 × 600 帧逐帧回归，与真机 0.3.3 基准比对；
-#   2) 在线的两台掌机（cubexx .149 / rgb30c .101）轻量巡检：温度、核心 md5、
+#   2) 在线的两台掌机（cubexx / rgb30c）轻量巡检：温度、核心 md5、
 #      卡带数、governor（读不到就标 SKIP，不重试、不唤醒设备）；
 #   3) 汇总成一份报告，落在 $MCA_REPORTS/daily-<日期>/。
 #
@@ -21,6 +21,8 @@ if ! flock -n 9; then
     exit 0
 fi
 
+# SSH 目标由部署环境注入，不在仓库中保存家庭内网地址。
+# 示例：export MCA_CUBEXX_SSH=root@<设备地址> MCA_RGB30C_SSH=ark@<设备地址>
 DEV_CMD='
 printf "temp: ";
 for z in /sys/class/thermal/thermal_zone0/temp /sys/class/thermal/thermal_zone1/temp; do
@@ -44,8 +46,12 @@ find /roms/makecode "/mnt/mmc/ROMS/MakeCode Arcade" "$HOME/makecode" \
     grep -E "^## 结论|判定分布|非预期异常|REPORT_DIR" "$OUT/regress.log" | head -6
     echo
     echo "## 2. 在线设备巡检（只读）"
-    for spec in "cubexx|root@<PRIVATE_IP>" "rgb30c|ark@<PRIVATE_IP>"; do
+    for spec in "cubexx|${MCA_CUBEXX_SSH:-}" "rgb30c|${MCA_RGB30C_SSH:-}"; do
         name="${spec%%|*}"; dest="${spec##*|}"
+        if [ -z "$dest" ]; then
+            echo "### $name：SKIP（未配置 ${name^^}_SSH 环境变量）"
+            continue
+        fi
         echo "### $name ($dest)"
         if out=$(ssh -i /root/.ssh/id_ed25519_mca -o BatchMode=yes -o ConnectTimeout=5 \
                      -o StrictHostKeyChecking=accept-new \

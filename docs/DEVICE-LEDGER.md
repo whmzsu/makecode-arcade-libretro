@@ -48,7 +48,7 @@
 | `78p01` | `<DEVICE_ID>` | 78Dian 78P01（MT6592，8×A7 1.14G / 2GB） | **Android 4.2.2 / SDK 17** | 720×1280 | 0.3.10 armv7（垫片） | **唯一纯 32 位系统** + 最低端性能样本；21/21 逐位一致。WiFi **<PRIVATE_IP>**（2026-11-28 实测，MAC `<MAC>`；与关机的 `rgb30a` 同址，DHCP 回收复用） |
 | `persee` | `<DEVICE_ID>` | Orbbec Persee 电视盒子（RK3288，4×A17 / 2GB） | **Android 5.1.1 / SDK 22**（userdebug，可 adb root） | 1920×1080 | **0.3.10 armv7（免垫片）** | **低端电视盒样本**：SDK 22 直接 dlopen 成功，证明 78P01 的缺符号是 SDK 17 特有；RA32 1.22.2 已装、Intent 直启跑卡带正常。WiFi **<PRIVATE_IP>**（2026-12-03 实测） |
 | H96 Max M2 | `<PRIVATE_IP>:5555`（网络 adb） | 宇视/ RockChip `XY3528`（RK3528，`rk3528_box`）电视盒子 | **Android 13 / SDK 33**（有 root） | 1920×1080 | **0.3.11 arm64**（RA 内） | 2026-12-03 新上线并一条龙部署：RA 1.22.2 aarch64（NAS `apps/apk/RetroArch_aarch64.apk`）、core 装进 app 内部目录、64 卡带在 `/sdcard/roms/makecode`、Pong 出画正常。**坑：必须 `pm grant` READ/WRITE_EXTERNAL_STORAGE，否则卡带不可见黑屏** |
-| H96 Max M2 #2 | `<PRIVATE_IP>:5555`（网络 adb） | 宇视/ RockChip `XY3528`（RK3528）电视盒子，serial `<DEVICE_ID>`（.127 那台是 …03687） | **Android 13 / SDK 33**（有 root） | 1920×1080 | **0.3.11 arm64**（RA 内） | 2026-12-03 同款第二台，一条龙同流程部署（RA 1.22.2 + 私有目录核心 + 64 卡带 + `pm grant`），Pong 出画正常 |
+| H96 Max M2 #2 | `<PRIVATE_IP>:5555`（网络 adb） | 宇视/ RockChip `XY3528`（RK3528）电视盒子，serial `<DEVICE_ID>`（.127 那台是 …<ID_TAIL>） | **Android 13 / SDK 33**（有 root） | 1920×1080 | **0.3.11 arm64**（RA 内） | 2026-12-03 同款第二台，一条龙同流程部署（RA 1.22.2 + 私有目录核心 + 64 卡带 + `pm grant`），Pong 出画正常 |
 
 合计 **19 台**：10 台 Linux 掌机（§1 的 9 台 + §2 的原 `r36s`）+ 1 台 Switch(Lakka) + 8 台 Android（含 3 台电视盒子）。
 

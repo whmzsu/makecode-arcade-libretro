@@ -3,13 +3,17 @@
 Also: companion PR to christianhaitian/retroarch-cores base=rg503 (zip + 2 indexes).
 """
 import base64, json, os, sys, urllib.request
+from pathlib import Path
 
 T = os.environ["GITHUB_TOKEN"]
 DARK_UP, DARK_ME = "christianhaitian/dArkOS", "whmzsu/dArkOS"
 CORE_UP, CORE_ME = "christianhaitian/retroarch-cores", "whmzsu/retroarch-cores"
 BR43 = "makecode-arcade-core"
-INFO = open(r"C:\Users\<USER>\Desktop\workbuddy\makecode_arcade\out\rel038-linux\makecode_arcade_libretro.info", "rb").read()
-ZIP = open(r"C:\Users\<USER>\Desktop\workbuddy\makecode_arcade\out\rel038-linux\makecode_arcade_libretro.so.zip", "rb").read()
+ARTIFACT_DIR = Path(os.environ.get(
+    "MCA_ARTIFACT_DIR", Path(__file__).resolve().parents[4] / "out" / "rel038-linux"
+))
+INFO = (ARTIFACT_DIR / "makecode_arcade_libretro.info").read_bytes()
+ZIP = (ARTIFACT_DIR / "makecode_arcade_libretro.so.zip").read_bytes()
 
 BLOCK = (
     "\t<system>\n"
