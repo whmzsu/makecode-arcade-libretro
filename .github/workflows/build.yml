@@ -515,7 +515,8 @@ jobs:
             apt-get install -y -qq --no-install-recommends python3 ca-certificates curl xz-utils git file libstdc++6
             cd /tmp
             curl -fsSLo zig.tar.xz https://ziglang.org/download/0.17.0/zig-x86-linux-0.17.0.tar.xz
-            zigdir="$(tar -tf zig.tar.xz | head -1 | cut -d/ -f1)"
+            listing="$(tar -tf zig.tar.xz)"
+            zigdir="${listing%%/*}"
             tar -xJf zig.tar.xz
             export PATH="/tmp/$zigdir:$PATH"
             test "$(zig version)" = "0.17.0"
