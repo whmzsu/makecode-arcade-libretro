@@ -149,6 +149,17 @@ android-armeabi-v7a:
     - .libretro-android-jni-armeabi-v7a
     - .core-defs
 
+# Android 64-bit x86 / 32-bit x86（buildbot 四 ABI 收录能力验证，2026-12-17）
+android-x86_64:
+  extends:
+    - .libretro-android-jni-x86_64
+    - .core-defs
+
+android-x86:
+  extends:
+    - .libretro-android-jni-x86
+    - .core-defs
+
 # ---------------------------------------------------------------- macOS
 # 模板注入 platform=osx + CC/CXX=clang，产物 core/makecode_arcade_libretro.dylib，
 # after_script 自动搬到根并 lipo 校验架构。.core-defs 的 MAKEFILE_PATH=core
@@ -181,10 +192,11 @@ libretro-build-vita:
     - .libretro-vita-static-retroarch-master
     - .core-defs
 
-# 32 位口径（2026-11-19）：收录矩阵含 win-i686 / linux-i686 / android
-# armeabi-v7a（发版 zip 另有 linux-armhf，buildbot 没有标准 armhf .so
-# 模板所以不收录）。技术上 32 位已可用——A 方案 GC 旁路表进 main 后
-# PXT64 布局在 32 位平台跑通，见 README「32 位与 64 位」与
-# docs/PXT32-A-SCHEME.md。3DS / Vita 静态核心形态已真机验收（含 PATCH 16-20），
+# 32 位口径（2026-11-19，2026-12-17 补 android-x86）：收录矩阵含 win-i686 /
+# linux-i686 / android armeabi-v7a + x86（发版 zip 另有 linux-armhf，buildbot
+# 没有标准 armhf .so 模板所以不收录）。技术上 32 位已可用——A 方案 GC 旁路表
+# 进 main 后 PXT64 布局在 32 位平台跑通，见 README「32 位与 64 位」与
+# docs/PXT32-A-SCHEME.md；android-x86/x86_64 已本地 ndk-build + AVD golden 验证。
+# 3DS / Vita 静态核心形态已真机验收（含 PATCH 16-20），
 # 现已纳入本 buildbot 矩阵（上方两个 static job）。NX 线上游崩溃挂起
 # （libretro/RetroArch#18905），暂不加入 libnx 模板避免分发坏包。

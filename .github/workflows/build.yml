@@ -257,6 +257,9 @@ jobs:
   # arm64-v8a 为发版 ABI；armeabi-v7a 是 CI 回归兜底（2026-11-16 本地
   # NDK r27c 实测 62/63 卡逐位一致，且 32 位 RA 前端 com.retroarch.ra32
   # 在 Mi Max 2 真机加载跑通），不发版。
+  # x86/x86_64（2026-12-17）为收录 ABI 能力验证：本地 NDK r27c 两侧编译 +
+  # ELF 契约校验通过，32 位 AVD（API29）/64 位 AVD（API34）golden 逐位一致；
+  # 两者不进发版包（package job 只列 arm64），仅证明 buildbot 四 ABI 可编。
   android:
     name: android-${{ matrix.abi }}
     runs-on: ubuntu-22.04
@@ -268,6 +271,10 @@ jobs:
             triple: aarch64-linux-android21
           - abi: armeabi-v7a
             triple: armv7a-linux-androideabi21
+          - abi: x86_64
+            triple: x86_64-linux-android21
+          - abi: x86
+            triple: i686-linux-android21
     steps:
       - uses: actions/checkout@v4
 
