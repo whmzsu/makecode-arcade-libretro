@@ -9,8 +9,8 @@
 
 | 组 | 内容 |
 |---|---|
-| 64 位（8） | `windows-x64` `windows-arm64` `linux-x64` `linux-arm64` `macos-x64` `macos-arm64` `android-arm64` `lakka-arm64` |
-| 32 位（6） | `windows-x86` `linux-x86` `linux-armhf` `android-armv7` `android-x86` `android-x86_64` |
+| 64 位（9） | `windows-x64` `windows-arm64` `linux-x64` `linux-arm64` `macos-x64` `macos-arm64` `android-arm64` `android-x86_64` `lakka-arm64` |
+| 32 位（5） | `windows-x86` `linux-x86` `linux-armhf` `android-armv7` `android-x86` |
 | 符号包（5） | 五个 ELF 平台的 `-debuginfo.zip` |
 | 平台资产（3） | `makecode_arcade_ctr.zip`（3DS）/ `makecode_arcade_vita.zip`（Vita）/ `makecode_arcade_switch.zip`（Switch） |
 

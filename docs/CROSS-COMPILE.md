@@ -17,8 +17,8 @@ tools/package_release.sh  # 打包成可直接放进 RetroArch 的 zip
 > GC 的 vtable 高位标记位——A 方案（GC 标记搬旁路表）进 main 后，**PXT64
 > 布局在 32 位平台上已可用**（3DS/Vita 线同一路径）。发版矩阵 2026-11-17
 > 起收入 4 个 32 位目标（Win x86 / Linux x86/armhf / Android armv7），
-> 2026-12-17 再补 Android x86/x86_64（共 6 个 32 位目标，Android 凑齐四 ABI），
-> 与 64 位走同一条 PXT64 镜像路径。3DS 核心形态已在 new3ds 真机验收通过；
+> 2026-12-17 再补 Android x86/x86_64（其中 x86 是 32 位、x86_64 是 64 位；
+> 32 位目标共 5 个，Android 凑齐四 ABI），与 64 位走同一条 PXT64 镜像路径。3DS 核心形态已在 new3ds 真机验收通过；
 > Vita 核心形态此前 `C2-12828-1` 崩溃已定位并修复、待复验（见文末）；
 > 老款 3DS 暂无设备未验。根因与决策过程见 `docs/PXT32-A-SCHEME.md` 与
 > README「32 位与 64 位」，真机结论见文末「3DS / Vita 真机验收」小节。
@@ -162,12 +162,12 @@ RetroArch 官方 buildbot 亦四 ABI 全覆盖，源码无需任何架构改动�
 
 ## 全架构验证（`--all`）
 
-`tools/build_matrix.sh --all`：21 个目标全部通过（64 位 17 + 32 位 4；
+`tools/build_matrix.sh --all`：22 个目标全部通过（64 位 17 + 32 位 5；
 2026-11-17 起主流矩阵含 32 位）。
 
 > 下表是 v0.3.0 期间的历史实测记录，当时还包含 32 位目标（arm32/armeb/x86/
 > x32/riscv32）。这些杂项条目后来从 `--all` 移除；2026-11-17 起主流矩阵重新
-> 收入 4 个 32 位目标（x86/armhf/armv7 等），但 armeb/x32/riscv32 这类
+> 收入 5 个 32 位目标（x86/armhf/armv7/android-x86 等），但 armeb/x32/riscv32 这类
 > 冷门布局仍不构建。保留这张表只是为了记下当时各架构的实际产物
 > 尺寸与基线。
 

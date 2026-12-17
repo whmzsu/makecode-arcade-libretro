@@ -43,7 +43,7 @@
 |---|---|---|---|
 | Windows | `makecode_arcade_windows-x64` / `-arm64` / `-x86` | x64 / ARM64 / x86（32 位） | 标准 libretro 核心（.dll） |
 | Linux（glibc ≥ 2.17） | `makecode_arcade_linux-x64` / `-arm64` / `-x86` / `-armhf` | x64 / ARM64 / x86 / ARMhf（后两个 32 位） | glibc 动态 DSO；每个包配 `-debuginfo`（build-id 配对 addr2line） |
-| Android | `makecode_arcade_android-arm64` / `-armv7` / `-x86_64` / `-x86` | ARM64 / ARMv7 / x86_64 / x86（后三个含 32 位） | arm64 按 16 KB 页对齐；x86/x86_64 给 Android 模拟器（v0.3.11 补发） |
+| Android | `makecode_arcade_android-arm64` / `-armv7` / `-x86_64` / `-x86` | ARM64 / x86_64（64 位）、ARMv7 / x86（32 位） | arm64 按 16 KB 页对齐；x86/x86_64 给 Android 模拟器（v0.3.11 补发） |
 | macOS | `makecode_arcade_macos-x64` / `-arm64` | x64 / ARM64 | libretro 核心（.dylib）；zig 交叉可复现构型，无 debuginfo 包 |
 | Lakka / LibreELEC | `makecode_arcade_lakka-arm64` | ARM64 | **musl 全静态 DSO**（`readelf -d` 无 NEEDED，任何 Linux 可 dlopen） |
 | Nintendo Switch | `makecode_arcade_switch` | ARM64 | NRO + `.info`（RetroArch NX） |
@@ -112,7 +112,7 @@ makecode_arcade/
 │   ├── build_core.sh       一键构建：DLL + 三个测试程序（core_test / contract_test / vm_smoke）
 │   ├── make_local.sh       用 zig 驱动 core/Makefile（本地无目标工具链时）
 │   ├── build_target.sh     单目标交叉编译（zig；Android 走 NDK clang）
-│   ├── build_matrix.sh     发版矩阵（13 主流目标：64 位 7 + 32 位 6）/ --all 全架构
+│   ├── build_matrix.sh     发版矩阵（13 主流目标：64 位 8 + 32 位 5）/ --all 全架构
 │   ├── build_musl.sh       Lakka 包（musl 全静态）专用构型
 │   ├── package_release.sh  打包发行 zip（core + .info + 说明 + strip/debuginfo）
 │   ├── verify_release.py   发版硬断言（平台/机器类型/16KB/NODELETE/版本号）
@@ -257,7 +257,7 @@ Hardware**，再把硬件切到 **VM**，同一个 Download 按钮就直接产�
 见下）：
 
 ```bash
-tools/build_matrix.sh     # 发版矩阵：13 个主流目标（64 位 7 + 32 位 6，约 30 秒）
+tools/build_matrix.sh     # 发版矩阵：13 个主流目标（64 位 8 + 32 位 5，约 30 秒）
 tools/package_release.sh  # 打包成可直接放进 RetroArch 的 zip
 ```
 
@@ -286,7 +286,7 @@ tools/package_release.sh  # 打包成可直接放进 RetroArch 的 zip
 > 当前状态（2026-11-19）：CI 的 32 位 job 既做**构建回归**兜底（zig
 > `x86-windows-gnu` / `x86-linux-gnu.2.17` / `arm-linux-gnueabihf.2.17` +
 > NDK `armeabi-v7a`/`x86`/`x86_64`），也进**发版矩阵**——推 `core-v*` tag 出 **14 个主包**
-> （8 个 64 位含 macOS 两架构 + 6 个 32 位，含 Android x86/x86_64）。
+> （9 个 64 位含 macOS 两架构 + 5 个 32 位；Android 补发的 x86_64 是 64 位、x86 是 32 位）。
 > 3DS（new3ds 真机）与 PS Vita（真机，PATCH
 > 16-20 后多次开关内容颜色与稳定性已复验）均已验收；Vita 版 RetroArch 的
 > `Core provided` 比例不生效属**前端通病**（其他核心同样拉满），需手动设
@@ -417,13 +417,13 @@ cd /path/to/RetroArch && make -f Makefile.libnx   # -> retroarch_switch.nro
 > `docs/DEVICE-TEST.md` 第五轮。
 
 ```bash
-tools/build_matrix.sh --all                    # 全架构验证（21 个目标：64 位 17 + 32 位 4）
-tools/build_matrix.sh --prune                  # 回到发版 5 目标，并删掉其余目标的 dist/build 目录
+tools/build_matrix.sh --all                    # 全架构验证（22 个目标：64 位 17 + 32 位 5）
+tools/build_matrix.sh --prune                  # 回到发版 13 目标，并删掉其余目标的 dist/build 目录
 python tools/inspect_binary.py                 # 架构 + libc 基线 + 依赖 + retro_* 导出
 ```
 
 产物在 `core/dist/<triple>/`，汇总表 `core/dist/MATRIX.md`。工作区默认只保留
-发版 5 个目标的产物（`--all` 验证完用 `--prune` 收拾，`dist/release/` 的 zip 不受影响）。
+发版 13 个主流目标的产物（`--all` 验证完用 `--prune` 收拾，`dist/release/` 的 zip 不受影响）。
 细节与坑（glibc 基线、Android NDK、大端字节序）见 **docs/CROSS-COMPILE.md**。
 
 pxt 工具链（本仓库探针/测试卡带生成依赖）：node + npm。依赖清单与安装说明
@@ -455,7 +455,7 @@ cd ../makecode_arcade_cartconv/vm-build && npm install
 | `3DS / Vita core files (reusable)` | devkitARM / vitasdk 容器 | 编 core 静态库 + 链 RA 完整前端出 CIA/SELF（调 `3ds-vita.yml`；tag 时进发版） |
 | `Switch NRO (reusable)` | devkitA64 容器 | 编 core 静态库 + 链 RA 出 NRO（调 `nx.yml`；tag 时进发版） |
 | `package` | 汇总发行版工具链产物 → `tools/package_release.sh`，再解包 dlopen 跑 60 帧 | 5 个 zip |
-| `release`（只在推 `core-v*` tag 时） | 汇总 `zig-*` + `android-*` + `lakka-musl` 产物 → `package_release.sh` → `gh release create` | `package_release.sh` 打 **14 个平台包**（8 全 64 位 + 6 个 32 位；含只有 zig 能出的 `windows-arm64`/`windows-x86`，以及只有 musl 工具链能出的 `lakka-arm64`）；连同 5 debuginfo + 3 前端整包，一次上传 22 个 zip |
+| `release`（只在推 `core-v*` tag 时） | 汇总 `zig-*` + `android-*` + `lakka-musl` 产物 → `package_release.sh` → `gh release create` | `package_release.sh` 打 **14 个平台包**（9 个 64 位 + 5 个 32 位；含只有 zig 能出的 `windows-arm64`/`windows-x86`，以及只有 musl 工具链能出的 `lakka-arm64`）；连同 5 debuginfo + 3 前端整包，一次上传 22 个 zip |
 
 矩阵表中 3DS/Vita 与 Switch 三行是**可复用工作流**（`3ds-vita.yml` 的
 core-ctr / core-vita / ra-ctr / ra-vita，`nx.yml` 的 core-libnx / nro）。
@@ -502,7 +502,7 @@ core-ctr / core-vita / ra-ctr / ra-vita，`nx.yml` 的 core-libnx / nro）。
 **发布由 tag 触发**。推 `core-v*` tag 时，`build.yml` 先通过 `workflow_call`
 调用 `3ds-vita.yml` 与 `nx.yml` 编出 CIA / SELF / NRO，`release` job 等这三条线
 和 `zig-*` / `android-*` / `lakka-musl` 全部完成，用与本地同一份
-`tools/package_release.sh` 打 **14 个平台包**（8 全 64 位 + 6 个 32 位），再把
+`tools/package_release.sh` 打 **14 个平台包**（9 个 64 位 + 5 个 32 位），再把
 3 个前端整包一并归位，**一次 `gh release create` 上传全部 22 个 zip**（被调
 工作流的上传 job 此时跳过，不再各自轮询）。每个资产是干什么用的，发版正文
 尾部带一张分组表（`.github/release-notes/PLAYER-GUIDE-FOOTER.md`），照着拿一个就行。

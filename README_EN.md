@@ -46,7 +46,7 @@ separate cartridges are needed.
 |---|---|---|---|
 | Windows | `makecode_arcade_windows-x64` / `-arm64` / `-x86` | x64 / ARM64 / x86 (32-bit) | standard libretro core (.dll) |
 | Linux (glibc ≥ 2.17) | `makecode_arcade_linux-x64` / `-arm64` / `-x86` / `-armhf` | x64 / ARM64 / x86 / ARMhf (last two 32-bit) | glibc dynamic DSO; each has a paired `-debuginfo` (build-id + addr2line) |
-| Android | `makecode_arcade_android-arm64` / `-armv7` / `-x86_64` / `-x86` | ARM64 / ARMv7 / x86_64 / x86 | arm64 is 16 KB page aligned; x86/x86_64 target Android emulators (added in v0.3.11) |
+| Android | `makecode_arcade_android-arm64` / `-armv7` / `-x86_64` / `-x86` | ARM64 / x86_64 (64-bit), ARMv7 / x86 (32-bit) | arm64 is 16 KB page aligned; x86/x86_64 target Android emulators (added in v0.3.11) |
 | macOS | `makecode_arcade_macos-x64` / `-arm64` | x64 / ARM64 | libretro core (.dylib); reproducible zig cross-build, no debuginfo package |
 | Lakka / LibreELEC | `makecode_arcade_lakka-arm64` | ARM64 | **musl fully-static DSO** (no NEEDED entries; dlopen-able on any Linux) |
 | Nintendo Switch | `makecode_arcade_switch` | ARM64 | NRO + `.info` (RetroArch NX) |
@@ -118,7 +118,7 @@ makecode_arcade/
 │   ├── build_core.sh       One-shot build: DLL + the three test programs
 │   ├── make_local.sh       Drives core/Makefile through zig (when no target toolchain is installed)
 │   ├── build_target.sh     Single-target cross-compile (zig; Android uses NDK clang)
-│   ├── build_matrix.sh     Release matrix (13 mainstream targets: 7×64-bit + 6×32-bit) / --all for every architecture
+│   ├── build_matrix.sh     Release matrix (13 mainstream targets: 8×64-bit + 5×32-bit) / --all for every architecture
 │   ├── build_musl.sh       Lakka package (fully static musl) build
 │   ├── package_release.sh  Package release zips (core + .info + notes + strip/debuginfo)
 │   ├── verify_release.py   Hard release assertions (arch / e_machine / 16KB / NODELETE / version)
@@ -262,7 +262,7 @@ Pure C/C++ with no platform-specific dependencies; zig bundles the libc
 headers, so switching `-target` is all it takes:
 
 ```bash
-tools/build_matrix.sh     # Release matrix: 13 mainstream targets (7×64-bit + 6×32-bit, ~30 s)
+tools/build_matrix.sh     # Release matrix: 13 mainstream targets (8×64-bit + 5×32-bit, ~30 s)
 tools/package_release.sh  # Package into zips ready to drop into RetroArch
 ```
 
@@ -297,7 +297,7 @@ tools/package_release.sh  # Package into zips ready to drop into RetroArch
 > regression** safety nets (zig `x86-windows-gnu` / `x86-linux-gnu.2.17` /
 > `arm-linux-gnueabihf.2.17` + NDK `armeabi-v7a`/`x86`/`x86_64`) and as part of the
 > **release matrix** — a `core-v*` tag now produces **14 main packages**
-> (8 all-64-bit incl. macOS x64/arm64 + 6×32-bit, incl. Android x86/x86_64).
+> (9 64-bit incl. macOS x64/arm64 + 5×32-bit; of the Android additions x86_64 is 64-bit and x86 is 32-bit).
 > Both the 3DS (new3ds, real device) and
 > PS Vita (real device) have passed acceptance; after PATCH 16-20 the Vita
 > was re-verified across repeated content open/close for color and
@@ -449,7 +449,7 @@ onward); Android statically links libc++ and is 16 KB-page aligned
 > `docs/DEVICE-TEST.md`.
 
 ```bash
-tools/build_matrix.sh --all                    # Full-matrix validation (21 targets: 17×64-bit + 4×32-bit)
+tools/build_matrix.sh --all                    # Full-matrix validation (22 targets: 17×64-bit + 5×32-bit)
 tools/build_matrix.sh --prune                  # Back to the 5 release targets, removing other targets' dist/build dirs
 python tools/inspect_binary.py                 # Arch + libc baseline + deps + retro_* exports
 ```
@@ -491,7 +491,7 @@ bottom of the Actions run page).
 | `Switch NRO (reusable)` | devkitA64 container | Core static lib + RA NRO (calls `nx.yml`; lands in the release on tags) |
 | `pxt-patches` | pure Python, no compiling | Verifies the 19 required patches in the vendored pxt tree are still present (seconds) |
 | `package` | Collects distro-toolchain artifacts → `tools/package_release.sh` | 5 zips |
-| `release` (only on `core-v*` tags) | Collects `zig-*` + `android-*` + `lakka-musl` artifacts → `package_release.sh` → `gh release create` | `package_release.sh` builds **14 platform zips** (8 all-64-bit + 6×32-bit; including `windows-arm64`/`windows-x86`, which only zig can produce, and `lakka-arm64`, which only the musl toolchain can produce); with 5 debuginfo + 3 frontend bundles, 22 zips are uploaded at once |
+| `release` (only on `core-v*` tags) | Collects `zig-*` + `android-*` + `lakka-musl` artifacts → `package_release.sh` → `gh release create` | `package_release.sh` builds **14 platform zips** (9 64-bit + 5×32-bit; including `windows-arm64`/`windows-x86`, which only zig can produce, and `lakka-arm64`, which only the musl toolchain can produce); with 5 debuginfo + 3 frontend bundles, 22 zips are uploaded at once |
 
 The three 3DS/Vita/Switch rows above are **reusable workflows**
 (`3ds-vita.yml`: core-ctr / core-vita / ra-ctr / ra-vita; `nx.yml`:
@@ -547,7 +547,7 @@ Division of labor between the two CI files, don't mix them up:
 **Releases are tag-triggered.** On a `core-v*` tag, `build.yml` first calls
 `3ds-vita.yml` and `nx.yml` via `workflow_call` to produce the CIA / SELF / NRO.
 Once those and `zig-*` / `android-*` / `lakka-musl` all finish, the `release`
-job packages **14 platform zips** (8 all-64-bit + 6×32-bit) with the same local
+job packages **14 platform zips** (9 64-bit + 5×32-bit) with the same local
 `tools/package_release.sh`, folds in the three frontend bundles, and uploads
 **all 22 zips in one `gh release create`** (the called workflows' upload jobs
 skip themselves). What each asset is for is spelled out in a grouped table at
