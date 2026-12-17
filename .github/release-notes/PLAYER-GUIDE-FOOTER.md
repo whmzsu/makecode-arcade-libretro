@@ -17,6 +17,8 @@
 | `makecode_arcade_macos-arm64.zip` | macOS Apple Silicon（M 系列，.dylib） |
 | `makecode_arcade_android-arm64.zip` | Android 64 位（绝大多数手机/掌机） |
 | `makecode_arcade_android-armv7.zip` | Android 32 位（老设备） |
+| `makecode_arcade_android-x86_64.zip` | Android 模拟器 64 位（x86_64，真机不要选） |
+| `makecode_arcade_android-x86.zip` | Android 模拟器 32 位（x86，真机不要选） |
 | `makecode_arcade_lakka-arm64.zip` | Lakka / LibreELEC（musl 系统） |
 
 `*-debuginfo.zip` 是对应 Linux/Lakka 包的调试符号，只有要把崩溃地址翻译回

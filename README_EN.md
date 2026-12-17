@@ -33,9 +33,11 @@ PCs and low-end ARM handhelds (RK3326 / RK3566 and similar).
 
 ## Release platforms
 
-Every `core-v*` tag ships a full asset set: **12 core packages + 5 debuginfo
+Every `core-v*` tag ships a full asset set: **14 core packages + 5 debuginfo
 packages + 3 platform bundles**, see
-[Releases](https://github.com/whmzsu/makecode-arcade-libretro/releases).
+[Releases](https://github.com/whmzsu/makecode-arcade-libretro/releases)
+(v0.3.11 gained the Android x86/x86_64 packages on 2026-12-17, without a version
+bump or a new tag).
 All platforms run the same **PXT64** cartridge format — 32-bit targets go
 through the GC side-table scheme (Plan A) with the identical image, so no
 separate cartridges are needed.
@@ -44,7 +46,7 @@ separate cartridges are needed.
 |---|---|---|---|
 | Windows | `makecode_arcade_windows-x64` / `-arm64` / `-x86` | x64 / ARM64 / x86 (32-bit) | standard libretro core (.dll) |
 | Linux (glibc ≥ 2.17) | `makecode_arcade_linux-x64` / `-arm64` / `-x86` / `-armhf` | x64 / ARM64 / x86 / ARMhf (last two 32-bit) | glibc dynamic DSO; each has a paired `-debuginfo` (build-id + addr2line) |
-| Android | `makecode_arcade_android-arm64` / `-armv7` | ARM64 / ARMv7 (32-bit) | arm64 is 16 KB page aligned |
+| Android | `makecode_arcade_android-arm64` / `-armv7` / `-x86_64` / `-x86` | ARM64 / ARMv7 / x86_64 / x86 | arm64 is 16 KB page aligned; x86/x86_64 target Android emulators (added in v0.3.11) |
 | macOS | `makecode_arcade_macos-x64` / `-arm64` | x64 / ARM64 | libretro core (.dylib); reproducible zig cross-build, no debuginfo package |
 | Lakka / LibreELEC | `makecode_arcade_lakka-arm64` | ARM64 | **musl fully-static DSO** (no NEEDED entries; dlopen-able on any Linux) |
 | Nintendo Switch | `makecode_arcade_switch` | ARM64 | NRO + `.info` (RetroArch NX) |
@@ -116,7 +118,7 @@ makecode_arcade/
 │   ├── build_core.sh       One-shot build: DLL + the three test programs
 │   ├── make_local.sh       Drives core/Makefile through zig (when no target toolchain is installed)
 │   ├── build_target.sh     Single-target cross-compile (zig; Android uses NDK clang)
-│   ├── build_matrix.sh     Release matrix (9 mainstream targets: 5×64-bit + 4×32-bit) / --all for every architecture
+│   ├── build_matrix.sh     Release matrix (13 mainstream targets: 7×64-bit + 6×32-bit) / --all for every architecture
 │   ├── build_musl.sh       Lakka package (fully static musl) build
 │   ├── package_release.sh  Package release zips (core + .info + notes + strip/debuginfo)
 │   ├── verify_release.py   Hard release assertions (arch / e_machine / 16KB / NODELETE / version)
@@ -153,7 +155,7 @@ for cross-referencing.
 | M3 | Hook up the pxt VM bytecode interpreter, run the first game | ✅ **All three games pass**: vm_smoke (official ABI, direct calls) + the libretro fake-frontend path (RGB565 / button edges / audio) |
 | M4 | Input / audio synthesis / complete 60 fps frame model | ✅ Every host interface wired: button descriptors / per-button rebinding, audio synthesis with peak regression, frame-driven virtual clock (one frontend poll = one frame; fast-forward = the frontend polling faster), panic banner, save-directory hookup (trace/data go to `GET_SAVE_DIRECTORY`), panic self-healing — see `test_lifecycle`. **v0.3.0 scope cut: no savestates / rewind (`retro_serialize*` are stubs, the frontend auto-disables them); the core only does what the official emulator does** |
 | M5 | Offline conversion tool (.png → bytecode) + game compatibility test set | ✅ Split into the standalone repo [makecode-arcade-cartconv](https://github.com/whmzsu/makecode-arcade-cartconv) (portable cartconv package + png2pxt64.py reference implementation); verified on three cartridges |
-| M6 | Cross-compiling (handheld/desktop/mobile) + performance validation | ✅ **All 9 mainstream targets build and ship as zips** (Windows x64/arm64/x86, Linux x64/arm64/x86/armhf, Android arm64/armv7); ✅ 32-bit and 64-bit share the same PXT64 image path (GC tag side-table, see `docs/PXT32-A-SCHEME.md`; golden 3-case + 63-cartridge bit-identical); ✅ **RK3566 + ArkOS real-device acceptance passed** (full regression v0.2.1→v0.3.0, up to 166–361 fps); ✅ **RK3326 + ArkOS entry-level device accepted** (v0.3.0, heaviest game at 66 fps); ✅ **Android arm64 accepted** (v0.2.7); ✅ **3DS core form accepted on new3ds real hardware**; 3DS/Vita core files (CIA/SELF + `.info`) are reproducible, minimal frontend and VPK lines retired |
+| M6 | Cross-compiling (handheld/desktop/mobile) + performance validation | ✅ **All 13 mainstream targets build and ship as zips** (Windows x64/arm64/x86, Linux x64/arm64/x86/armhf, Android arm64/armv7/x86/x86_64, macOS x64/arm64); ✅ 32-bit and 64-bit share the same PXT64 image path (GC tag side-table, see `docs/PXT32-A-SCHEME.md`; golden 3-case + 63-cartridge bit-identical); ✅ **RK3566 + ArkOS real-device acceptance passed** (full regression v0.2.1→v0.3.0, up to 166–361 fps); ✅ **RK3326 + ArkOS entry-level device accepted** (v0.3.0, heaviest game at 66 fps); ✅ **Android arm64 accepted** (v0.2.7); ✅ **3DS core form accepted on new3ds real hardware**; 3DS/Vita core files (CIA/SELF + `.info`) are reproducible, minimal frontend and VPK lines retired |
 
 ## Requirements and quick start
 
@@ -260,7 +262,7 @@ Pure C/C++ with no platform-specific dependencies; zig bundles the libc
 headers, so switching `-target` is all it takes:
 
 ```bash
-tools/build_matrix.sh     # Release matrix: 9 mainstream targets (5×64-bit + 4×32-bit, ~30 s)
+tools/build_matrix.sh     # Release matrix: 13 mainstream targets (7×64-bit + 6×32-bit, ~30 s)
 tools/package_release.sh  # Package into zips ready to drop into RetroArch
 ```
 
@@ -268,7 +270,7 @@ tools/package_release.sh  # Package into zips ready to drop into RetroArch
 |---|---|
 | Windows x64 / ARM64 / x86 (32-bit) | `makecode_arcade_windows-x64.zip` / `-arm64.zip` / `-x86.zip` |
 | Linux x64 / ARM64 / x86 (32-bit) / ARMhf (32-bit) | `makecode_arcade_linux-x64.zip` / `-arm64.zip` / `-x86.zip` / `-armhf.zip` |
-| Android ARM64 / ARMv7 (32-bit) | `makecode_arcade_android-arm64.zip` / `-armv7.zip` |
+| Android ARM64 / ARMv7 / x86_64 / x86 | `makecode_arcade_android-arm64.zip` / `-armv7.zip` / `-x86_64.zip` / `-x86.zip` |
 | Lakka / LibreELEC ARM64 (musl) | `makecode_arcade_lakka-arm64.zip` |
 | Nintendo Switch (NX) | `makecode_arcade_switch.zip` (NRO + `.info`) |
 | 3DS / PS Vita core files | `makecode_arcade_ctr.zip` (3DS), `makecode_arcade_vita.zip` (Vita) — each contains the core file + info (see the 3DS/Vita section below) |
@@ -293,9 +295,10 @@ tools/package_release.sh  # Package into zips ready to drop into RetroArch
 >
 > Current status (2026-11-19): the CI 32-bit jobs serve both as **build
 > regression** safety nets (zig `x86-windows-gnu` / `x86-linux-gnu.2.17` /
-> `arm-linux-gnueabihf.2.17` + NDK `armeabi-v7a`) and as part of the
-> **release matrix** — a `core-v*` tag now produces **12 main packages**
-> (8 all-64-bit incl. macOS x64/arm64 + 4×32-bit). Both the 3DS (new3ds, real device) and
+> `arm-linux-gnueabihf.2.17` + NDK `armeabi-v7a`/`x86`/`x86_64`) and as part of the
+> **release matrix** — a `core-v*` tag now produces **14 main packages**
+> (8 all-64-bit incl. macOS x64/arm64 + 6×32-bit, incl. Android x86/x86_64).
+> Both the 3DS (new3ds, real device) and
 > PS Vita (real device) have passed acceptance; after PATCH 16-20 the Vita
 > was re-verified across repeated content open/close for color and
 > stability. The Vita RetroArch build's `Core provided` aspect ratio not
@@ -476,7 +479,7 @@ bottom of the Actions run page).
 |---|---|---|
 | `linux-x64` / `linux-arm64` | Ubuntu 22.04 + gcc cross packages | `.so` |
 | `windows-x64` | mingw-w64 (**-posix** threading model; the pxt VM uses pthreads) | `.dll` |
-| `android-arm64` / `android-armv7a` | Runner-provided NDK + `core/jni/` (same parameters as the official template); arm64 is the release ABI, armv7a is the 32-bit regression safety net | `.so` |
+| `android-arm64` / `android-armv7a` / `android-x86` / `android-x86_64` | Runner-provided NDK + `core/jni/` (same parameters as the official template); arm64 is the release ABI, armv7a is the 32-bit regression net, x86/x86_64 are emulator builds | `.so` |
 | `zig-*` (x64/arm64 Windows + Linux x64/arm64 + the three 32-bit targets `x86-windows-gnu` / `x86-linux-gnu.2.17` / `arm-linux-gnueabihf.2.17`) | **Same toolchain as local releases** (zig 0.17.0 + `tools/build_target.sh`); the 32-bit targets are build-regression only, never released | `.so` / `.dll` |
 | `macos-universal` | Xcode clang, arm64+x86_64 | `.dylib` (experimental, `continue-on-error`) |
 | `lakka-musl` | dockcross `linux-arm64-musl` + GNU ld `-shared -static` | `.so` (**fully static, zero `NEEDED`**, for musl systems like Lakka/LibreELEC) |
@@ -488,7 +491,7 @@ bottom of the Actions run page).
 | `Switch NRO (reusable)` | devkitA64 container | Core static lib + RA NRO (calls `nx.yml`; lands in the release on tags) |
 | `pxt-patches` | pure Python, no compiling | Verifies the 19 required patches in the vendored pxt tree are still present (seconds) |
 | `package` | Collects distro-toolchain artifacts → `tools/package_release.sh` | 5 zips |
-| `release` (only on `core-v*` tags) | Collects `zig-*` + `android-*` + `lakka-musl` artifacts → `package_release.sh` → `gh release create` | `package_release.sh` builds **10 platform zips** (6 all-64-bit + 4×32-bit; including `windows-arm64`/`windows-x86`, which only zig can produce, and `lakka-arm64`, which only the musl toolchain can produce); with 5 debuginfo + 3 frontend bundles, 20 zips are uploaded at once |
+| `release` (only on `core-v*` tags) | Collects `zig-*` + `android-*` + `lakka-musl` artifacts → `package_release.sh` → `gh release create` | `package_release.sh` builds **14 platform zips** (8 all-64-bit + 6×32-bit; including `windows-arm64`/`windows-x86`, which only zig can produce, and `lakka-arm64`, which only the musl toolchain can produce); with 5 debuginfo + 3 frontend bundles, 22 zips are uploaded at once |
 
 The three 3DS/Vita/Switch rows above are **reusable workflows**
 (`3ds-vita.yml`: core-ctr / core-vita / ra-ctr / ra-vita; `nx.yml`:
@@ -544,9 +547,9 @@ Division of labor between the two CI files, don't mix them up:
 **Releases are tag-triggered.** On a `core-v*` tag, `build.yml` first calls
 `3ds-vita.yml` and `nx.yml` via `workflow_call` to produce the CIA / SELF / NRO.
 Once those and `zig-*` / `android-*` / `lakka-musl` all finish, the `release`
-job packages **10 platform zips** (6 all-64-bit + 4×32-bit) with the same local
+job packages **14 platform zips** (8 all-64-bit + 6×32-bit) with the same local
 `tools/package_release.sh`, folds in the three frontend bundles, and uploads
-**all 20 zips in one `gh release create`** (the called workflows' upload jobs
+**all 22 zips in one `gh release create`** (the called workflows' upload jobs
 skip themselves). What each asset is for is spelled out in a grouped table at
 the end of the release notes (`.github/release-notes/PLAYER-GUIDE-FOOTER.md`)
 — just pick one from each group.
@@ -557,17 +560,17 @@ the end of the release notes (`.github/release-notes/PLAYER-GUIDE-FOOTER.md`)
   lakka-arm64) also ship a `makecode_arcade_<platform>-debuginfo.zip`
   containing the unstripped original, only needed to translate crash
   addresses back to source lines. Both are tied together by the
-  `-Wl,--build-id=sha1` build-id, so the core part totals **17 zips**
-  (12 main + 5 debuginfo), plus 3 platform zips (`makecode_arcade_ctr.zip` /
+  `-Wl,--build-id=sha1` build-id, so the core part totals **19 zips**
+  (14 main + 5 debuginfo), plus 3 platform zips (`makecode_arcade_ctr.zip` /
   `_vita.zip` / `_switch.zip` — the 3DS/Vita/Switch core files and info are
-  bundled per platform, info is no longer a separate asset): 20 zips per
+  bundled per platform, info is no longer a separate asset): 22 zips per
   Release in total. The two macOS dylib packages are unstripped with no
   debuginfo counterpart.
 - Credentials use the repo's built-in `GITHUB_TOKEN` (job-level
   `contents: write`; globally still read-only). **No PAT needed.** Release
   objects and asset uploads only exist over the HTTPS API — git/SSH can't
   reach that layer; the SSH key only pushes commits and tags.
-- Hard assertions before release: exactly 12 main packages and 5 debuginfo
+- Hard assertions before release: exactly 14 main packages and 5 debuginfo
   packages, every main package's `.info` `display_version` must equal the
   tag — one short or mismatched version turns the job red, so a partial
   release can't ship.

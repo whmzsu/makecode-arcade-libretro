@@ -6,17 +6,18 @@
 是纯 C/C++，无汇编、无平台专有 API、无外部依赖（miniz/LzmaDec 都 vendor 进来了）。
 zig 自带 libc 头与 glibc/musl stub，换 `-target` 就能出对应架构的产物。
 
-## 发版矩阵（主流目标，全部 64 位）
+## 发版矩阵（主流目标，64 位 + 32 位）
 
 ```bash
 tools/build_matrix.sh     # 默认只跑下面这 5 个
 tools/package_release.sh  # 打包成可直接放进 RetroArch 的 zip
 ```
 
-> **发版矩阵含 32 位**（2026-11-17 起，9 主流目标）。32 位的硬阻断原本是
+> **发版矩阵含 32 位**（2026-11-17 起，现 13 主流目标）。32 位的硬阻断原本是
 > GC 的 vtable 高位标记位——A 方案（GC 标记搬旁路表）进 main 后，**PXT64
 > 布局在 32 位平台上已可用**（3DS/Vita 线同一路径）。发版矩阵 2026-11-17
 > 起收入 4 个 32 位目标（Win x86 / Linux x86/armhf / Android armv7），
+> 2026-12-17 再补 Android x86/x86_64（共 6 个 32 位目标，Android 凑齐四 ABI），
 > 与 64 位走同一条 PXT64 镜像路径。3DS 核心形态已在 new3ds 真机验收通过；
 > Vita 核心形态此前 `C2-12828-1` 崩溃已定位并修复、待复验（见文末）；
 > 老款 3DS 暂无设备未验。根因与决策过程见 `docs/PXT32-A-SCHEME.md` 与
@@ -138,7 +139,7 @@ zig 的 libc++ 用 `#include_next <math.h>` 找 C 数学头，而 bionic 的数�
 | 项 | 取值 |
 |---|---|
 | 编译器 | `$NDK/toolchains/llvm/prebuilt/<host>/bin/clang++.exe` |
-| 目标 | `--target=aarch64-linux-android21`（64 位）；armeabi-v7a 走 `armv7a-linux-androideabi21`（32 位，2026-11-17 起同入发版矩阵） |
+| 目标 | `--target=aarch64-linux-android21`（64 位）；armeabi-v7a 走 `armv7a-linux-androideabi21`、x86_64 走 `x86_64-linux-android21`、x86 走 `i686-linux-android21`（后三个 32/64 位 ABI 均已入发版矩阵） |
 | sysroot | clang 自动按自身路径定位，无需显式传 |
 | NDK 位置 | `$ANDROID_NDK_HOME`，缺省回落到 `../common_tools/android-ndk-r27c` |
 
@@ -152,9 +153,12 @@ zig 的 libc++ 用 `#include_next <math.h>` 找 C 数学头，而 bionic 的数�
 
 API 级别即三元组末尾数字；NDK r27 的下限是 21（也是 RetroArch Android 的最低要求）。
 
-将来若要支持 x86_64 Android 模拟器，把 `x86_64-linux-android21` 加进
-`build_matrix.sh --all` 即可（脚本已支持，NDK 也有对应 sysroot）。x86（i686）
-Android 暂不构建（收录需求出现时再加）。
+四个 Android ABI 均已进发版矩阵：`aarch64-linux-android21`（ARM64，真机发版 ABI）、
+`armv7a-linux-androideabi21`（ARMv7 32 位，真机回归兜底）、
+`x86_64-linux-android21` 与 `i686-linux-android21`（x86/x86_64，模拟器构型）。
+这两条 x86 ABI 于 2026-12-17 加入：本地 Windows/Linux 两侧 ndk-build 编译 + ELF
+契约校验通过，并在 32 位 AVD（API 29）/ 64 位 AVD（API 34）上跑 golden 逐位一致；
+RetroArch 官方 buildbot 亦四 ABI 全覆盖，源码无需任何架构改动。
 
 ## 全架构验证（`--all`）
 

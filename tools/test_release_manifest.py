@@ -50,9 +50,9 @@ class ReleaseManifestTest(unittest.TestCase):
 
     def test_exact_manifest_and_hashes(self):
         m = self.manifest()
-        self.assertEqual(m["counts"], {"main": 12, "debuginfo": 5, "platform": 3})
-        self.assertEqual(len(m["assets"]), 20)
-        self.assertEqual(len({a["path"] for a in m["assets"]}), 20)
+        self.assertEqual(m["counts"], {"main": 14, "debuginfo": 5, "platform": 3})
+        self.assertEqual(len(m["assets"]), 22)
+        self.assertEqual(len({a["path"] for a in m["assets"]}), 22)
         for a in m["assets"]:
             self.assertRegex(a["sha256"], r"^[0-9a-f]{64}$")
             self.assertGreater(a["size"], 0)

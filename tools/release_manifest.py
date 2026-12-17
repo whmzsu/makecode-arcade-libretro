@@ -29,6 +29,8 @@ MAIN = {
     "linux-armhf": "makecode_arcade_libretro.so",
     "android-arm64": "makecode_arcade_libretro.so",
     "android-armv7": "makecode_arcade_libretro.so",
+    "android-x86_64": "makecode_arcade_libretro.so",
+    "android-x86": "makecode_arcade_libretro.so",
     "lakka-arm64": "makecode_arcade_libretro.so",
     "macos-x64": "makecode_arcade_libretro.dylib",
     "macos-arm64": "makecode_arcade_libretro.dylib",

@@ -2,7 +2,7 @@
 # build_matrix.sh — 交叉编译矩阵
 #
 # 档位：
-#   ./build_matrix.sh            # 主流目标（发版用，11 个：Win x64/arm64/x86、Linux x64/arm64/x86/armhf、Android arm64/armv7、macOS arm64/x64）
+#   ./build_matrix.sh            # 主流目标（发版用，13 个：Win x64/arm64/x86、Linux x64/arm64/x86/armhf、Android arm64/armv7/x86/x86_64、macOS arm64/x64）
 #   ./build_matrix.sh --all      # 全架构（验证用，含 riscv/loongarch/ppc/s390x/musl/macOS/大端…，均 64 位）
 #   ./build_matrix.sh <triple>…  # 只跑指定目标
 #
@@ -35,9 +35,11 @@ MAIN_TARGETS=(
   aarch64-linux-gnu.2.17
   x86-linux-gnu.2.17
   arm-linux-gnueabihf.2.17
-  # Android
+  # Android（四 ABI：ARM64/ARMv7 真机 + x86_64/x86 模拟器；2026-12-17 起 x86 双 ABI 进发版矩阵）
   aarch64-linux-android21
   armv7a-linux-androideabi21
+  x86_64-linux-android21
+  i686-linux-android21
   # macOS（zig 可复现构型；2026-11-19 起进发版矩阵）
   aarch64-macos
   x86_64-macos
@@ -57,8 +59,6 @@ EXTRA_TARGETS=(
   s390x-linux-gnu
   # 大端
   aarch64_be-linux-gnu
-  # Android 其它 64 位 ABI
-  x86_64-linux-android21
 )
 
 # 已知不可行（记录在案，见 docs/CROSS-COMPILE.md）：

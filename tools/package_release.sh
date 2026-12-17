@@ -33,7 +33,9 @@ fi
 # 发版目标 = build_matrix.sh 的 MAIN_TARGETS + lakka musl + macOS 两架构。
 # 2026-11-17 起含 32 位（A 方案 GC 旁路表进 main 后 PXT64 布局在 32 位平台
 # 可用，CI 有构建回归兜底）；2026-11-19 起含 macOS x64/arm64（zig 可复现构型，
-# dylib 不 strip、无 debuginfo）。3DS/Vita/Switch 前端整包由 3ds-vita.yml /
+# dylib 不 strip、无 debuginfo）；2026-12-17 起含 Android x86/x86_64（14 主包，
+# buildbot 四 ABI 覆盖；两者为能力验证构型、无 debuginfo）。
+# 3DS/Vita/Switch 前端整包由 3ds-vita.yml /
 # nx.yml 在同一 tag 上另行上传到同一个 Release。
 MAIN_TARGETS=(
   x86_64-windows-gnu
@@ -45,6 +47,8 @@ MAIN_TARGETS=(
   arm-linux-gnueabihf.2.17
   aarch64-linux-android21
   armv7a-linux-androideabi21
+  x86_64-linux-android21
+  i686-linux-android21
   aarch64-linux-musl
   aarch64-macos
   x86_64-macos
@@ -88,6 +92,8 @@ platform_of() {
     aarch64-linux-gnu)         echo "linux-arm64" ;;
     aarch64-linux-android21)   echo "android-arm64" ;;
     armv7a-linux-androideabi21) echo "android-armv7" ;;
+    x86_64-linux-android21)    echo "android-x86_64" ;;
+    i686-linux-android21)      echo "android-x86" ;;
     aarch64-linux-musl)        echo "lakka-arm64" ;;
     aarch64-macos)             echo "macos-arm64" ;;
     x86_64-macos)              echo "macos-x64" ;;
@@ -240,7 +246,8 @@ MakeCode Arcade — libretro core ($plat)
   只装 .so 不装 .info 是不行的：实测选中游戏后「选择核心」列表里选不到本核心。
 
   选包：64 位设备（近几年的手机/掌机）选 android-arm64，老 32 位设备
-        （armeabi-v7a）选 android-armv7。3DS / PS Vita 有专门的整包，
+        （armeabi-v7a）选 android-armv7；x86_64 / x86 两个包给 Android
+        模拟器用（真机 ARM 设备不要选）。3DS / PS Vita 有专门的整包，
         不要在它们上面装这个核心。
 
 内容格式：

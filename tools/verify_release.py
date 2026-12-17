@@ -49,6 +49,8 @@ EXPECT = {
     "linux-armhf":   ("ELF", 40),
     "android-arm64": ("ELF", 183),
     "android-armv7": ("ELF", 40),
+    "android-x86_64": ("ELF", 62),
+    "android-x86":   ("ELF", 3),
     "lakka-arm64":   ("ELF", 183),
     # Mach-O cputype: 0x01000007=x86_64, 0x0100000c=arm64（含 CPU_ARCH_ABI64 位）
     "macos-x64":     ("MACHO", 0x01000007),

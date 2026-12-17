@@ -33,8 +33,9 @@
 
 ## 发版支持的平台
 
-每个 `core-v*` tag 的 Release 都带全量资产：**12 个主包 + 5 个 debuginfo 包 +
-3 个平台包**，见 [Releases](https://github.com/whmzsu/makecode-arcade-libretro/releases)。
+每个 `core-v*` tag 的 Release 都带全量资产：**14 个主包 + 5 个 debuginfo 包 +
+3 个平台包**，见 [Releases](https://github.com/whmzsu/makecode-arcade-libretro/releases)
+（v0.3.11 在发布后于 2026-12-17 补入 Android x86/x86_64 两个包，未升版本、未改 tag）。
 所有平台运行同一形态的 **PXT64** 卡带——32 位平台经 GC 旁路表（A 方案）跑
 同一镜像，无需换卡带。
 
@@ -42,7 +43,7 @@
 |---|---|---|---|
 | Windows | `makecode_arcade_windows-x64` / `-arm64` / `-x86` | x64 / ARM64 / x86（32 位） | 标准 libretro 核心（.dll） |
 | Linux（glibc ≥ 2.17） | `makecode_arcade_linux-x64` / `-arm64` / `-x86` / `-armhf` | x64 / ARM64 / x86 / ARMhf（后两个 32 位） | glibc 动态 DSO；每个包配 `-debuginfo`（build-id 配对 addr2line） |
-| Android | `makecode_arcade_android-arm64` / `-armv7` | ARM64 / ARMv7（32 位） | arm64 按 16 KB 页对齐 |
+| Android | `makecode_arcade_android-arm64` / `-armv7` / `-x86_64` / `-x86` | ARM64 / ARMv7 / x86_64 / x86（后三个含 32 位） | arm64 按 16 KB 页对齐；x86/x86_64 给 Android 模拟器（v0.3.11 补发） |
 | macOS | `makecode_arcade_macos-x64` / `-arm64` | x64 / ARM64 | libretro 核心（.dylib）；zig 交叉可复现构型，无 debuginfo 包 |
 | Lakka / LibreELEC | `makecode_arcade_lakka-arm64` | ARM64 | **musl 全静态 DSO**（`readelf -d` 无 NEEDED，任何 Linux 可 dlopen） |
 | Nintendo Switch | `makecode_arcade_switch` | ARM64 | NRO + `.info`（RetroArch NX） |
@@ -111,7 +112,7 @@ makecode_arcade/
 │   ├── build_core.sh       一键构建：DLL + 三个测试程序（core_test / contract_test / vm_smoke）
 │   ├── make_local.sh       用 zig 驱动 core/Makefile（本地无目标工具链时）
 │   ├── build_target.sh     单目标交叉编译（zig；Android 走 NDK clang）
-│   ├── build_matrix.sh     发版矩阵（9 主流目标：64 位 5 + 32 位 4）/ --all 全架构
+│   ├── build_matrix.sh     发版矩阵（13 主流目标：64 位 7 + 32 位 6）/ --all 全架构
 │   ├── build_musl.sh       Lakka 包（musl 全静态）专用构型
 │   ├── package_release.sh  打包发行 zip（core + .info + 说明 + strip/debuginfo）
 │   ├── verify_release.py   发版硬断言（平台/机器类型/16KB/NODELETE/版本号）
@@ -145,7 +146,7 @@ makecode_arcade/
 | M3 | pxt VM 字节码解释器接入，跑通第一个游戏 | ✅ **三款游戏全通**：vm_smoke（官方 ABI 直调）+ libretro 假前端路径（RGB565/按键沿/音频） |
 | M4 | 输入 / 音频合成 / 60fps 帧模型完整化 | ✅ 宿主接口全部打通：按键描述符/分键重绑、音频合成与峰值回归、帧驱动虚拟时钟（前端一圈一帧，快进=前端多取帧）、panic 横幅、存档目录对接（trace/数据走 `GET_SAVE_DIRECTORY`）、panic 自愈见 `test_lifecycle`。**v0.3.0 范围收敛：不做即时存档 / rewind（`retro_serialize*` 为 stub，前端自动禁用），核心只做官方模拟器同等的基本功能** |
 | M5 | 离线转换工具（PNG→bytecode）+ 游戏兼容性测试集 | ✅ 已拆分到独立仓库 [makecode-arcade-cartconv](https://github.com/whmzsu/makecode-arcade-cartconv)（cartconv 便携包 + png2pxt64.py 参照实现），三卡带实测通过 |
-| M6 | 交叉编译（掌机/桌面/移动）+ 性能验证 | ✅ **9 个主流目标全通并出 zip**（Windows x64/arm64/x86、Linux x64/arm64/x86/armhf、Android arm64/armv7）；✅ 32 位与 64 位走同一条 PXT64 镜像路径（A 方案 GC 旁路表，见 `docs/PXT32-A-SCHEME.md`；golden 三例 + 63 卡逐位一致）；✅ **RK3566 + ArkOS 真机验收通过**（v0.2.1→v0.3.0 全功能回归，满速 166~361fps）；✅ **RK3326 + ArkOS 下限机型验收通过**（v0.3.0，最重游戏 66fps）；✅ **Android arm64 验收通过**（v0.2.7）；✅ **3DS 核心形态 new3ds 真机验收通过**；3DS/Vita 核心文件（CIA/SELF + `.info`）均可复现产出，极简前端与 VPK 线已放下 |
+| M6 | 交叉编译（掌机/桌面/移动）+ 性能验证 | ✅ **13 个主流目标全通并出 zip**（Windows x64/arm64/x86、Linux x64/arm64/x86/armhf、Android arm64/armv7/x86/x86_64、macOS x64/arm64）；✅ 32 位与 64 位走同一条 PXT64 镜像路径（A 方案 GC 旁路表，见 `docs/PXT32-A-SCHEME.md`；golden 三例 + 63 卡逐位一致）；✅ **RK3566 + ArkOS 真机验收通过**（v0.2.1→v0.3.0 全功能回归，满速 166~361fps）；✅ **RK3326 + ArkOS 下限机型验收通过**（v0.3.0，最重游戏 66fps）；✅ **Android arm64 验收通过**（v0.2.7）；✅ **3DS 核心形态 new3ds 真机验收通过**；3DS/Vita 核心文件（CIA/SELF + `.info`）均可复现产出，极简前端与 VPK 线已放下 |
 
 ## 环境要求与快速开始
 
@@ -256,7 +257,7 @@ Hardware**，再把硬件切到 **VM**，同一个 Download 按钮就直接产�
 见下）：
 
 ```bash
-tools/build_matrix.sh     # 发版矩阵：9 个主流目标（64 位 5 + 32 位 4，约 30 秒）
+tools/build_matrix.sh     # 发版矩阵：13 个主流目标（64 位 7 + 32 位 6，约 30 秒）
 tools/package_release.sh  # 打包成可直接放进 RetroArch 的 zip
 ```
 
@@ -264,7 +265,7 @@ tools/package_release.sh  # 打包成可直接放进 RetroArch 的 zip
 |---|---|
 | Windows x64 / ARM64 / x86（32 位） | `makecode_arcade_windows-x64.zip` / `-arm64.zip` / `-x86.zip` |
 | Linux x64 / ARM64 / x86（32 位）/ ARMhf（32 位） | `makecode_arcade_linux-x64.zip` / `-arm64.zip` / `-x86.zip` / `-armhf.zip` |
-| Android ARM64 / ARMv7（32 位） | `makecode_arcade_android-arm64.zip` / `-armv7.zip` |
+| Android ARM64 / ARMv7 / x86_64 / x86 | `makecode_arcade_android-arm64.zip` / `-armv7.zip` / `-x86_64.zip` / `-x86.zip` |
 | Lakka / LibreELEC ARM64（musl） | `makecode_arcade_lakka-arm64.zip` |
 | Nintendo Switch（NX） | `makecode_arcade_switch.zip`（NRO + `.info`） |
 | 3DS / PS Vita 核心文件 | `makecode_arcade_ctr.zip`（3DS）、`makecode_arcade_vita.zip`（Vita），各含核心文件 + info（见下文 3DS/Vita 小节） |
@@ -284,8 +285,9 @@ tools/package_release.sh  # 打包成可直接放进 RetroArch 的 zip
 >
 > 当前状态（2026-11-19）：CI 的 32 位 job 既做**构建回归**兜底（zig
 > `x86-windows-gnu` / `x86-linux-gnu.2.17` / `arm-linux-gnueabihf.2.17` +
-> NDK `armeabi-v7a`），也进**发版矩阵**——推 `core-v*` tag 出 **12 个主包**
-> （8 个 64 位含 macOS 两架构 + 4 个 32 位）。3DS（new3ds 真机）与 PS Vita（真机，PATCH
+> NDK `armeabi-v7a`/`x86`/`x86_64`），也进**发版矩阵**——推 `core-v*` tag 出 **14 个主包**
+> （8 个 64 位含 macOS 两架构 + 6 个 32 位，含 Android x86/x86_64）。
+> 3DS（new3ds 真机）与 PS Vita（真机，PATCH
 > 16-20 后多次开关内容颜色与稳定性已复验）均已验收；Vita 版 RetroArch 的
 > `Core provided` 比例不生效属**前端通病**（其他核心同样拉满），需手动设
 > 4:3 + Save Core Overrides，见 `docs/3DS-VITA-TEST.md`。老款 3DS 无真机，
@@ -441,7 +443,7 @@ cd ../makecode_arcade_cartconv/vm-build && npm install
 |---|---|---|
 | `linux-x64` / `linux-arm64` | Ubuntu 22.04 + gcc 交叉包 | `.so` |
 | `windows-x64` | mingw-w64（**-posix** 线程模型，pxt VM 用 pthread） | `.dll` |
-| `android-arm64` / `android-armv7a` | 跑者自带 NDK + `core/jni/`（与官方模板同一套参数）；arm64 是发版 ABI，armv7a 是 32 位回归兜底 | `.so` |
+| `android-arm64` / `android-armv7a` / `android-x86` / `android-x86_64` | 跑者自带 NDK + `core/jni/`（与官方模板同一套参数）；arm64 是发版 ABI，armv7a 是 32 位回归兜底，x86/x86_64 为模拟器构型 | `.so` |
 | `zig-*`（x64/arm64 Windows + Linux x64/arm64 + 32 位三目标 `x86-windows-gnu` / `x86-linux-gnu.2.17` / `arm-linux-gnueabihf.2.17`） | **与本地发版同一工具链**（zig 0.17.0 + `tools/build_target.sh`）；32 位目标只做构建回归，不发版 | `.so` / `.dll` |
 | `macos-universal` | Xcode clang，arm64+x86_64 | `.dylib`（实验，`continue-on-error`） |
 | `lakka-musl` | dockcross `linux-arm64-musl` + GNU ld `-shared -static` | `.so`（**全静态，零 NEEDED**，给 Lakka/LibreELEC 这类 musl 系统） |
@@ -453,7 +455,7 @@ cd ../makecode_arcade_cartconv/vm-build && npm install
 | `3DS / Vita core files (reusable)` | devkitARM / vitasdk 容器 | 编 core 静态库 + 链 RA 完整前端出 CIA/SELF（调 `3ds-vita.yml`；tag 时进发版） |
 | `Switch NRO (reusable)` | devkitA64 容器 | 编 core 静态库 + 链 RA 出 NRO（调 `nx.yml`；tag 时进发版） |
 | `package` | 汇总发行版工具链产物 → `tools/package_release.sh`，再解包 dlopen 跑 60 帧 | 5 个 zip |
-| `release`（只在推 `core-v*` tag 时） | 汇总 `zig-*` + `android-*` + `lakka-musl` 产物 → `package_release.sh` → `gh release create` | `package_release.sh` 打 **10 个平台包**（6 全 64 位 + 4 个 32 位；含只有 zig 能出的 `windows-arm64`/`windows-x86`，以及只有 musl 工具链能出的 `lakka-arm64`）；连同 5 debuginfo + 3 前端整包，一次上传 20 个 zip |
+| `release`（只在推 `core-v*` tag 时） | 汇总 `zig-*` + `android-*` + `lakka-musl` 产物 → `package_release.sh` → `gh release create` | `package_release.sh` 打 **14 个平台包**（8 全 64 位 + 6 个 32 位；含只有 zig 能出的 `windows-arm64`/`windows-x86`，以及只有 musl 工具链能出的 `lakka-arm64`）；连同 5 debuginfo + 3 前端整包，一次上传 22 个 zip |
 
 矩阵表中 3DS/Vita 与 Switch 三行是**可复用工作流**（`3ds-vita.yml` 的
 core-ctr / core-vita / ra-ctr / ra-vita，`nx.yml` 的 core-libnx / nro）。
@@ -500,8 +502,8 @@ core-ctr / core-vita / ra-ctr / ra-vita，`nx.yml` 的 core-libnx / nro）。
 **发布由 tag 触发**。推 `core-v*` tag 时，`build.yml` 先通过 `workflow_call`
 调用 `3ds-vita.yml` 与 `nx.yml` 编出 CIA / SELF / NRO，`release` job 等这三条线
 和 `zig-*` / `android-*` / `lakka-musl` 全部完成，用与本地同一份
-`tools/package_release.sh` 打 **10 个平台包**（6 全 64 位 + 4 个 32 位），再把
-3 个前端整包一并归位，**一次 `gh release create` 上传全部 20 个 zip**（被调
+`tools/package_release.sh` 打 **14 个平台包**（8 全 64 位 + 6 个 32 位），再把
+3 个前端整包一并归位，**一次 `gh release create` 上传全部 22 个 zip**（被调
 工作流的上传 job 此时跳过，不再各自轮询）。每个资产是干什么用的，发版正文
 尾部带一张分组表（`.github/release-notes/PLAYER-GUIDE-FOOTER.md`），照着拿一个就行。
 
@@ -510,10 +512,10 @@ core-ctr / core-vita / ra-ctr / ra-vita，`nx.yml` 的 core-libnx / nro）。
   （linux-x64 / linux-arm64 / linux-x86 / linux-armhf / lakka-arm64）另出一个
   `makecode_arcade_<platform>-debuginfo.zip`，内含未 strip 的原件，只在需要把
   崩溃地址翻译回源码行时才下载。两个包靠 `-Wl,--build-id=sha1` 生成的
-  build-id 对齐，所以核心部分总共是 **17 个 zip**（12 主包 + 5 调试包），
+  build-id 对齐，所以核心部分总共是 **19 个 zip**（14 主包 + 5 调试包），
   另加 3 个平台 zip（`makecode_arcade_ctr.zip` / `_vita.zip` / `_switch.zip`，
   3DS/Vita/Switch 的核心文件与 info 已各自打包，info 不单独作为资产），
-  一个 Release 共 20 个 zip。macOS 两个 dylib 包不 strip、无调试包。
+  一个 Release 共 22 个 zip。macOS 两个 dylib 包不 strip、无调试包。
 - 凭据用仓库内置 `GITHUB_TOKEN`（job 级 `contents: write`，全局仍是只读），
   **不需要 PAT**。Release 对象与附件上传只有 HTTPS API 提供，git/SSH 到不了
   这一层——SSH key 只能推 commit 和 tag。
