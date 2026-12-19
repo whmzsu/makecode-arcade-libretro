@@ -35,9 +35,7 @@ MAIN = {
     "macos-x64": "makecode_arcade_libretro.dylib",
     "macos-arm64": "makecode_arcade_libretro.dylib",
 }
-DEBUGINFO = (
-    "linux-x64", "linux-arm64", "linux-x86", "linux-armhf", "lakka-arm64",
-)
+# 2026-12-19 起符号包不再随 Release 发布（只留 CI artifact），清单不含 debuginfo。
 PLATFORM = {
     "makecode_arcade_ctr.zip": (".cia", "release/platform/ctr"),
     "makecode_arcade_vita.zip": (".self", "release/platform/vita"),
@@ -64,7 +62,6 @@ def version_of(core_cpp: Path) -> str:
 
 def expected_names() -> set[str]:
     names = {f"makecode_arcade_{p}.zip" for p in MAIN}
-    names |= {f"makecode_arcade_{p}-debuginfo.zip" for p in DEBUGINFO}
     names |= set(PLATFORM)
     return names
 
@@ -103,8 +100,7 @@ def check_info(z: zipfile.ZipFile, path: Path, version: str) -> None:
 
 def build_manifest(release: Path, platform: Path, version: str) -> dict:
     expected_main = {f"makecode_arcade_{p}.zip" for p in MAIN}
-    expected_dbg = {f"makecode_arcade_{p}-debuginfo.zip" for p in DEBUGINFO}
-    release_files = check_exact(release, expected_main | expected_dbg, "release",
+    release_files = check_exact(release, expected_main, "release",
                                 ignore={"MANIFEST.json"})
     platform_files = check_exact(platform, set(PLATFORM), "platform")
     by_name = {p.name: p for p in release_files}
@@ -121,17 +117,6 @@ def build_manifest(release: Path, platform: Path, version: str) -> dict:
             check_info(z, path, version)
         assets.append(asset(path, "release/" + path.name, "main", plat))
 
-    for plat in DEBUGINFO:
-        path = by_name[f"makecode_arcade_{plat}-debuginfo.zip"]
-        core = MAIN[plat]
-        with zipfile.ZipFile(path) as z:
-            names = set(z.namelist())
-            if core not in names:
-                raise ValueError(f"{path.name} 缺调试核心 {core}")
-            if "BUILD.txt" not in names:
-                raise ValueError(f"{path.name} 缺 BUILD.txt")
-        assets.append(asset(path, "release/" + path.name, "debuginfo", plat))
-
     for path in platform_files:
         suffix, plat = PLATFORM[path.name]
         with zipfile.ZipFile(path) as z:
@@ -146,7 +131,7 @@ def build_manifest(release: Path, platform: Path, version: str) -> dict:
     return {
         "schema_version": 1,
         "core_version": version,
-        "counts": {"main": len(MAIN), "debuginfo": len(DEBUGINFO), "platform": len(PLATFORM)},
+        "counts": {"main": len(MAIN), "platform": len(PLATFORM)},
         "assets": assets,
     }
 
@@ -190,7 +175,7 @@ def main() -> int:
                            encoding="utf8")
             tmp.replace(args.output)
             print(f"manifest已写入 {args.output}")
-        print(f"PASS: {version} / {len(MAIN)} 主包 + {len(DEBUGINFO)} debuginfo + "
+        print(f"PASS: {version} / {len(MAIN)} 主包 + "
               f"{len(PLATFORM)} 平台包；{len(manifest['assets'])} 个 SHA256")
         return 0
     except (ValueError, OSError, zipfile.BadZipFile, json.JSONDecodeError) as exc:

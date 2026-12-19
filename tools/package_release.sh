@@ -8,6 +8,8 @@
 #
 # 产物：core/dist/release/makecode_arcade_<platform>.zip
 #   内含：makecode_arcade_libretro.{so,dll} + makecode_arcade_libretro.info + README.txt
+# 符号：core/dist/symbols/ 下保留未 strip 原件 + BUILD.txt（build-id 配对），
+#   只作 CI artifact 供维护者排查，不进 Release —— 2026-12-19 起从发版资产移除。
 #
 # 说明：RetroArch 要求 .info 与 core 二进制同名，这样在「加载核心」列表里
 #       才会显示成 "MakeCode Arcade" 而不是裸文件名。
@@ -20,7 +22,9 @@ DIST="$PROJ/core/dist"
 OUT="$DIST/release"
 STAGE_ROOT="$OUT/.stage"
 DBG_ROOT="$OUT/.debuginfo"
-mkdir -p "$OUT"
+SYM_OUT="$DIST/symbols"          # 未 strip 原件 + BUILD.txt，仅 CI artifact，不进 Release
+mkdir -p "$OUT" "$SYM_OUT"
+rm -f "$SYM_OUT"/*-debuginfo.zip 2>/dev/null || true   # 重跑不残留旧符号包
 
 # zip 用 python 的 zipfile 生成（保证跨平台确定性、无额外依赖）。
 # Ubuntu / macOS 只有 python3，Windows 的 Git Bash 里 python 也能用。
@@ -199,7 +203,7 @@ for t in "${TARGETS[@]}"; do
   dbg_dir=""
   if [ "$want_strip" = 1 ]; then
     if do_strip "$core" "$stag/$(basename "$core")" "$t"; then
-      # 原件留一份，稍后单独打成 -debuginfo.zip
+      # 原件留一份到 symbols/（CI artifact，不进 Release）
       dbg_dir="$DBG_ROOT/$plat"
       rm -rf "$dbg_dir"
       mkdir -p "$dbg_dir"
@@ -320,9 +324,9 @@ MakeCode Arcade — libretro core ($plat)
     [MCA] core version $VERSION, trace -> <路径>
   <路径> 就是 mca_trace.log，记录 VM 启动/重置/卸载的每一步。
 
-  本包里的核心已 strip（去掉调试信息，体积约为原件的 1/5）。如果要把崩溃
-  地址翻译回源码行，请下载同版本的 makecode_arcade_$plat-debuginfo.zip，
-  按包内 BUILD.txt 用 build-id 对齐后再 addr2line。
+  本包里的核心已 strip（去掉调试信息，体积约为原件的 1/5）。排查崩溃所需的
+  未 strip 符号包不再随 Release 发布，只留在构建侧的 CI artifact 里
+  （core/dist/symbols/，含 BUILD.txt 与 build-id），需要时找维护者取。
 
 目标平台：$t
 core 版本：$VERSION
@@ -356,9 +360,10 @@ if not got or got.group(1) != version:
 PY
   echo "  $(printf '%-32s' "$t") -> makecode_arcade_$plat.zip  ($((size / 1024)) KB, 含 $ext)"
 
-  # 调试符号单独成包：玩家下载主包（strip，小 5 倍），
-  # 真出崩溃时再取 debuginfo 包对地址。两个包必须来自同一份构建，
-  # build-id 就是这条绑定关系（这也是 0.3.8 起加 -Wl,--build-id=sha1 的原因）。
+  # 调试符号单独成包，输出到 symbols/ 只作 CI artifact（不进 Release）：
+  # 玩家包已 strip（小 5 倍），真出崩溃时由维护者用这里的原件对地址。
+  # 两个包必须来自同一份构建，build-id 就是这条绑定关系（0.3.8 起加
+  # -Wl,--build-id=sha1 的原因）；链接选项保留，符号能力不丢。
   if [ -n "$dbg_dir" ]; then
     bid="$(build_id_of "$stag/makecode_arcade_libretro.$ext")"
     hash="$("$PYTHON_BIN" - "$stag/makecode_arcade_libretro.$ext" <<'PY'
@@ -388,7 +393,7 @@ strip 后主件 md5：$hash
 
 构建时间：$(date -u +"%Y-%m-%d %H:%M UTC")
 EOF
-    dbgzip="$OUT/makecode_arcade_$plat-debuginfo.zip"
+    dbgzip="$SYM_OUT/makecode_arcade_$plat-debuginfo.zip"
     rm -f "$dbgzip"
     "$PYTHON_BIN" - "$dbg_dir" "$dbgzip" <<'PY'
 import os, sys, zipfile
@@ -405,6 +410,6 @@ done
 
 rm -rf "$STAGE_ROOT" "$DBG_ROOT"
 echo
-dbgn=$(ls "$OUT"/*-debuginfo.zip 2>/dev/null | wc -l)
-echo "打包完成：$ok 个发行包（另 $dbgn 个 debuginfo 包）-> $OUT"
+dbgn=$(ls "$SYM_OUT"/*-debuginfo.zip 2>/dev/null | wc -l)
+echo "打包完成：$ok 个发行包 -> $OUT（另 $dbgn 个符号包 -> $SYM_OUT，仅 CI artifact）"
 [ "$ok" -gt 0 ]

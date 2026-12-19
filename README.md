@@ -33,26 +33,28 @@
 
 ## 发版支持的平台
 
-每个 `core-v*` tag 的 Release 都带全量资产：**14 个主包 + 5 个 debuginfo 包 +
-3 个平台包**，见 [Releases](https://github.com/whmzsu/makecode-arcade-libretro/releases)
-（v0.3.11 在发布后于 2026-12-17 补入 Android x86/x86_64 两个包，未升版本、未改 tag）。
+每个 `core-v*` tag 的 Release 都带全量资产：**14 个主包 + 3 个平台包 = 17 个**，
+见 [Releases](https://github.com/whmzsu/makecode-arcade-libretro/releases)
+（v0.3.11 在发布后于 2026-12-17 补入 Android x86/x86_64 两个包，未升版本、未改 tag；
+2026-12-19 起符号包不再随 Release 发布，只留 CI artifact）。
 所有平台运行同一形态的 **PXT64** 卡带——32 位平台经 GC 旁路表（A 方案）跑
 同一镜像，无需换卡带。
 
 | 平台 | 资产（`core-v0.3.10` 起） | 位数 | 形态 / 备注 |
 |---|---|---|---|
 | Windows | `makecode_arcade_windows-x64` / `-arm64` / `-x86` | x64 / ARM64 / x86（32 位） | 标准 libretro 核心（.dll） |
-| Linux（glibc ≥ 2.17） | `makecode_arcade_linux-x64` / `-arm64` / `-x86` / `-armhf` | x64 / ARM64 / x86 / ARMhf（后两个 32 位） | glibc 动态 DSO；每个包配 `-debuginfo`（build-id 配对 addr2line） |
+| Linux（glibc ≥ 2.17） | `makecode_arcade_linux-x64` / `-arm64` / `-x86` / `-armhf` | x64 / ARM64 / x86 / ARMhf（后两个 32 位） | glibc 动态 DSO；已 strip，未 strip 符号包只在 CI artifact |
 | Android | `makecode_arcade_android-arm64` / `-armv7` / `-x86_64` / `-x86` | ARM64 / x86_64（64 位）、ARMv7 / x86（32 位） | arm64 按 16 KB 页对齐；x86/x86_64 给 Android 模拟器（v0.3.11 补发） |
-| macOS | `makecode_arcade_macos-x64` / `-arm64` | x64 / ARM64 | libretro 核心（.dylib）；zig 交叉可复现构型，无 debuginfo 包 |
+| macOS | `makecode_arcade_macos-x64` / `-arm64` | x64 / ARM64 | libretro 核心（.dylib）；zig 交叉可复现构型，不 strip、无符号包 |
 | Lakka / LibreELEC | `makecode_arcade_lakka-arm64` | ARM64 | **musl 全静态 DSO**（`readelf -d` 无 NEEDED，任何 Linux 可 dlopen） |
 | Nintendo Switch | `makecode_arcade_switch` | ARM64 | NRO + `.info`（RetroArch NX） |
 | Nintendo 3DS | `makecode_arcade_ctr` | ARM11（32 位） | `.cia` + `.info` |
 | PS Vita | `makecode_arcade_vita` | ARMv7（32 位） | `.self` + `.info`，并入已安装的 RetroArch |
 
-> debuginfo 包只对 ELF 平台发布（linux x64 / arm64 / x86 / armhf + lakka，
-> 共 5 个），与主包靠 `--build-id=sha1` 配对；Windows 平台出问题的排查路径见
-> 「测试」一节。3DS / Vita 的安装与已知边界见 `docs/3DS-VITA-TEST.md`，
+> 未 strip 的符号包（linux x64 / arm64 / x86 / armhf + lakka 共 5 个）自
+> 2026-12-19 起不再随 Release 发布，只作构建侧 CI artifact（`release-symbols`），
+> 与主包靠 `--build-id=sha1` 配对，维护者排查崩溃时用；Windows 平台出问题的
+> 排查路径见「测试」一节。3DS / Vita 的安装与已知边界见 `docs/3DS-VITA-TEST.md`，
 > Switch 见 `docs/SWITCH-BUILD.md`，玩家向步骤见下文对应小节。
 
 ## 与既有两个 core 的关系
@@ -114,7 +116,7 @@ makecode_arcade/
 │   ├── build_target.sh     单目标交叉编译（zig；Android 走 NDK clang）
 │   ├── build_matrix.sh     发版矩阵（13 主流目标：64 位 8 + 32 位 5）/ --all 全架构
 │   ├── build_musl.sh       Lakka 包（musl 全静态）专用构型
-│   ├── package_release.sh  打包发行 zip（core + .info + 说明 + strip/debuginfo）
+│   ├── package_release.sh  打包发行 zip（core + .info + 说明 + strip；符号留 CI artifact）
 │   ├── verify_release.py   发版硬断言（平台/机器类型/16KB/NODELETE/版本号）
 │   ├── check_pxt_patches.py  表驱动校验 vendored pxt 树的 19 条补丁
 │   ├── setup_vita_gl_stack.sh  Vita GL 依赖链一键搭建（taiHEN → SceShaccCgExt → vitashark → math-neon → vitaGL）
@@ -455,7 +457,7 @@ cd ../makecode_arcade_cartconv/vm-build && npm install
 | `3DS / Vita core files (reusable)` | devkitARM / vitasdk 容器 | 编 core 静态库 + 链 RA 完整前端出 CIA/SELF（调 `3ds-vita.yml`；tag 时进发版） |
 | `Switch NRO (reusable)` | devkitA64 容器 | 编 core 静态库 + 链 RA 出 NRO（调 `nx.yml`；tag 时进发版） |
 | `package` | 汇总发行版工具链产物 → `tools/package_release.sh`，再解包 dlopen 跑 60 帧 | 5 个 zip |
-| `release`（只在推 `core-v*` tag 时） | 汇总 `zig-*` + `android-*` + `lakka-musl` 产物 → `package_release.sh` → `gh release create` | `package_release.sh` 打 **14 个平台包**（9 个 64 位 + 5 个 32 位；含只有 zig 能出的 `windows-arm64`/`windows-x86`，以及只有 musl 工具链能出的 `lakka-arm64`）；连同 5 debuginfo + 3 前端整包，一次上传 22 个 zip |
+| `release`（只在推 `core-v*` tag 时） | 汇总 `zig-*` + `android-*` + `lakka-musl` 产物 → `package_release.sh` → `gh release create` | `package_release.sh` 打 **14 个平台包**（9 个 64 位 + 5 个 32 位；含只有 zig 能出的 `windows-arm64`/`windows-x86`，以及只有 musl 工具链能出的 `lakka-arm64`）；连同 3 前端整包，一次上传 17 个 zip |
 
 矩阵表中 3DS/Vita 与 Switch 三行是**可复用工作流**（`3ds-vita.yml` 的
 core-ctr / core-vita / ra-ctr / ra-vita，`nx.yml` 的 core-libnx / nro）。
@@ -503,26 +505,26 @@ core-ctr / core-vita / ra-ctr / ra-vita，`nx.yml` 的 core-libnx / nro）。
 调用 `3ds-vita.yml` 与 `nx.yml` 编出 CIA / SELF / NRO，`release` job 等这三条线
 和 `zig-*` / `android-*` / `lakka-musl` 全部完成，用与本地同一份
 `tools/package_release.sh` 打 **14 个平台包**（9 个 64 位 + 5 个 32 位），再把
-3 个前端整包一并归位，**一次 `gh release create` 上传全部 22 个 zip**（被调
+3 个前端整包一并归位，**一次 `gh release create` 上传全部 17 个 zip**（被调
 工作流的上传 job 此时跳过，不再各自轮询）。每个资产是干什么用的，发版正文
 尾部带一张分组表（`.github/release-notes/PLAYER-GUIDE-FOOTER.md`），照着拿一个就行。
 
 - 打包时对 Linux/ELF 核心做 `strip`（未 strip 的 linux-arm64 是 5.0 MB，其中
   4.3 MB 是 `.debug_*`；strip 后 732 KB，末帧哈希逐位不变）。五个 ELF 平台
-  （linux-x64 / linux-arm64 / linux-x86 / linux-armhf / lakka-arm64）另出一个
-  `makecode_arcade_<platform>-debuginfo.zip`，内含未 strip 的原件，只在需要把
-  崩溃地址翻译回源码行时才下载。两个包靠 `-Wl,--build-id=sha1` 生成的
-  build-id 对齐，所以核心部分总共是 **19 个 zip**（14 主包 + 5 调试包），
-  另加 3 个平台 zip（`makecode_arcade_ctr.zip` / `_vita.zip` / `_switch.zip`，
-  3DS/Vita/Switch 的核心文件与 info 已各自打包，info 不单独作为资产），
-  一个 Release 共 22 个 zip。macOS 两个 dylib 包不 strip、无调试包。
+  （linux-x64 / linux-arm64 / linux-x86 / linux-armhf / lakka-arm64）的未 strip
+  原件另打一个符号包，自 2026-12-19 起只作 CI artifact（`release-symbols`），
+  不进 Release；靠 `-Wl,--build-id=sha1` 生成的 build-id 与主包对齐，维护者
+  排查崩溃时用。所以 Release 核心部分是 **14 个主包**，另加 3 个平台 zip
+  （`makecode_arcade_ctr.zip` / `_vita.zip` / `_switch.zip`，3DS/Vita/Switch 的
+  核心文件与 info 已各自打包，info 不单独作为资产），一个 Release 共 17 个 zip。
+  macOS 两个 dylib 包不 strip、无符号包。
 - 凭据用仓库内置 `GITHUB_TOKEN`（job 级 `contents: write`，全局仍是只读），
   **不需要 PAT**。Release 对象与附件上传只有 HTTPS API 提供，git/SSH 到不了
   这一层——SSH key 只能推 commit 和 tag。
-- 发版前硬断言：主包必须 10 个、调试包必须 5 个、每个主包 `.info` 的
-  `display_version` 必须等于 tag，少一个或版本对不上就红，不会发出半套包。
-  `package` job 还会断言发行包里的核心确实不含 `.debug_info`（防止打包时静默
-  跳过 strip）。
+- 发版前硬断言：主包必须 14 个、平台包必须 3 个、每个主包 `.info` 的
+  `display_version` 必须等于 tag，少一个或版本对不上就红，不会发出半套包；
+  Release 目录里若混入符号包也会判 FAIL。`package` job 还会断言发行包里的
+  核心确实不含 `.debug_info`（防止打包时静默跳过 strip）。
 - 说明文本取 `.github/release-notes/<tag>.md`；没有就退回本地生成的
   commit 列表。
 - 重跑安全：Release 已存在时走 `upload --clobber` + `edit`，不报错。

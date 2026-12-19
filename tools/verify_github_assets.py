@@ -90,14 +90,6 @@ def check_one(name, path, ver):
                     m.group(1) if m else "无", ver)
             return (name, "%s/%s" % (kind, hex(got)), m.group(1), core[0]), None
 
-        if name.endswith("-debuginfo.zip"):
-            # 粗指标：符号包里要有核心二进制。精确 build-id 配对在 tool69
-            # 上用 tools/verify_release.py 做（那边有 readelf）。
-            core = [m for m in members if m.endswith((".so", ".dll"))]
-            if not core:
-                return None, "符号包里没有核心二进制"
-            return (name, "debuginfo", "-", core[0]), None
-
         # 平台资产：ctr / vita / switch
         info = [m for m in members if m.endswith(".info")]
         if not info:

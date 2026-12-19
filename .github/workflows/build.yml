@@ -32,8 +32,8 @@
 #
 # 32 位口径（2026-11-17 起）：A 方案 GC 旁路表进 main 后，PXT64 布局在
 # 32 位平台上已可用（3DS/Vita 真机线同一路径）。CI 的 32 位 job 既做构建
-# 回归兜底，也进发版矩阵（release job 出 14 个主包：8 个 64 位含 macOS
-# 两架构 + 6 个 32 位，含 Android x86/x86_64）；runtime-32 用 i386 容器里的 32 位 Python 真正加载
+# 回归兜底，也进发版矩阵（release job 出 14 个主包：9 个 64 位含 macOS
+# 两架构 + 5 个 32 位，含 Android x86/x86_64）；runtime-32 用 i386 容器里的 32 位 Python 真正加载
 # x86 发版构型，跑 golden、reinit、panic 自愈与崩溃夹具。3DS/Vita/Switch 前端整包由 3ds-vita.yml / nx.yml
 # 在同一 core-v* tag 上上传到同一个 Release。
 #   behavior-miniretro：真 aarch64 硬件 runner（ubuntu-24.04-arm，公开仓库
@@ -1321,9 +1321,9 @@ jobs:
 
   # ---------------------------------------------------------------- 发版
   # 只在推 core-v* tag 时跑：把 zig（与本地发版矩阵同工具链、2.17 基线）
-  # 和 NDK 的产物打成 14 个平台包（8 全 64 位 + 6 个 32 位），再把上面
+  # 和 NDK 的产物打成 14 个主包（9 个 64 位 + 5 个 32 位），再把上面
   # ctr-vita-core / switch-core 产出的 3DS CIA、Vita SELF、info、Switch NRO
-  # 一并归位，一次 gh release create 上传全部资产。
+  # 一并归位，一次 gh release create 上传 17 个资产（符号包只留 CI artifact）。
   #
   # 为什么不复用上面的 package job：那个 job 吃的是发行版 gcc 产物，用途是
   # 验证"打包链路没坏"；发版包必须是 zig 2.17 基线（+ 只有 zig 才出的
@@ -1391,15 +1391,15 @@ jobs:
           echo "== 平台资产 =="
           ls -l core/dist/platform
 
-      - name: 打发行包（14 平台：8 个 64 位 + 6 个 32 位）
+      - name: 打发行包（14 平台：9 个 64 位 + 5 个 32 位）
         env:
           MCA_REQUIRE_STRIP: "1"
         run: |
           set -euo pipefail
-          # 64 位 8 平台（含 macOS x64/arm64）+ 32 位 6 平台（A 方案 GC
+          # 64 位 9 平台（含 macOS x64/arm64）+ 32 位 5 平台（A 方案 GC
           # 旁路表进 main 后 PXT64 布局在 32 位平台可用，见 README）；
           # Android x86/x86_64 为 buildbot 四 ABI 覆盖的能力验证构型。
-          # macOS 走 zig 可复现构型，dylib 不 strip、无 debuginfo 包。
+          # macOS 走 zig 可复现构型，dylib 不 strip、无符号包。
           tools/package_release.sh \
             x86_64-windows-gnu aarch64-windows-gnu x86-windows-gnu \
             x86_64-linux-gnu.2.17 aarch64-linux-gnu.2.17 \
@@ -1411,14 +1411,24 @@ jobs:
           echo "== 产物 =="
           ls -l core/dist/release
 
-      # 发版前的精确清单断言：14 主包 + 5 debuginfo + 3 平台包，文件名、
-      # 平台核心、.info 版本任一不符都阻断。test tag 的 -test 后缀不属于
+      # 发版前的精确清单断言：14 主包 + 3 平台包 = 17 资产（符号包只留 CI
+      # artifact）。文件名、平台核心、.info 版本任一不符都阻断。test tag 的 -test 后缀不属于
       # .info 版本，因此以源码 kCoreVersion 为唯一版本真源。
       - name: 校验发行包精确清单与版本
         run: |
           python3 tools/release_manifest.py \
             core/dist/release core/dist/platform core/src/libretro_core.cpp \
             --tag "$GITHUB_REF_NAME"
+
+      # 符号包（未 strip 原件 + BUILD.txt/build-id）只留 CI artifact，供维护者
+      # 排查崩溃用；2026-12-19 起不进 Release。构建 job 上传的裸 .so 也仍是
+      # 未 strip 的，这条是集中在 release run 里的一份，便于取用。
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-symbols
+          path: core/dist/symbols/*.zip
+          if-no-files-found: error
+          retention-days: 90
 
       # 「装一遍再发」：数量与版本对了不代表平台级选项对了。0.3.8 首版就是
       # 数量/版本全过、但 lakka 包缺 DF_1_NODELETE（退出即 139 的修复没吃到），
@@ -1466,9 +1476,9 @@ jobs:
             cat "$footer" >> "$combined"
           fi
           body=(--notes-file "$combined")
-          # 全部资产一次上传：14 主包 + 5 debuginfo + 3 个平台 zip
-          # （ctr/vita/switch，各含 core 文件 + info）+ SHA256 清单。
-          # --clobber 让重跑幂等。
+          # 全部资产一次上传：14 主包 + 3 个平台 zip（ctr/vita/switch，
+          # 各含 core 文件 + info）+ SHA256 清单 = 17 资产。符号包不进 Release
+          # （只作 release-symbols CI artifact）。--clobber 让重跑幂等。
           assets=(core/dist/release/*.zip core/dist/release/MANIFEST.json core/dist/platform/*)
           if gh release view "$tag" >/dev/null 2>&1; then
             # 重跑（重推 tag / 手动 rerun）时更新而不是报错

@@ -38,9 +38,6 @@ class ReleaseManifestTest(unittest.TestCase):
         for plat, core in rm.MAIN.items():
             self.write_zip(self.release / f"makecode_arcade_{plat}.zip",
                            {core: b"core", rm.INFO: self.info})
-        for plat in rm.DEBUGINFO:
-            self.write_zip(self.release / f"makecode_arcade_{plat}-debuginfo.zip",
-                           {rm.MAIN[plat]: b"core-with-debug", "BUILD.txt": "build"})
         for name, (suffix, _) in rm.PLATFORM.items():
             self.write_zip(self.platform / name,
                            {"core" + suffix: b"platform-core", rm.INFO: self.info})
@@ -50,9 +47,9 @@ class ReleaseManifestTest(unittest.TestCase):
 
     def test_exact_manifest_and_hashes(self):
         m = self.manifest()
-        self.assertEqual(m["counts"], {"main": 14, "debuginfo": 5, "platform": 3})
-        self.assertEqual(len(m["assets"]), 22)
-        self.assertEqual(len({a["path"] for a in m["assets"]}), 22)
+        self.assertEqual(m["counts"], {"main": 14, "platform": 3})
+        self.assertEqual(len(m["assets"]), 17)
+        self.assertEqual(len({a["path"] for a in m["assets"]}), 17)
         for a in m["assets"]:
             self.assertRegex(a["sha256"], r"^[0-9a-f]{64}$")
             self.assertGreater(a["size"], 0)
@@ -64,6 +61,13 @@ class ReleaseManifestTest(unittest.TestCase):
 
     def test_extra_asset_fails(self):
         (self.release / "unexpected.zip").write_bytes(b"x")
+        with self.assertRaisesRegex(ValueError, "多余"):
+            self.manifest()
+
+    def test_debuginfo_in_release_fails(self):
+        # 2026-12-19 起符号包不进 Release；若误放进 release 目录须被挡下。
+        self.write_zip(self.release / "makecode_arcade_linux-x64-debuginfo.zip",
+                       {rm.MAIN["linux-x64"]: b"core", "BUILD.txt": "build"})
         with self.assertRaisesRegex(ValueError, "多余"):
             self.manifest()
 

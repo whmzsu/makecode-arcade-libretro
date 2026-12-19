@@ -5,19 +5,21 @@
 这一版是**发版形态**版本，没有行为改动：正常卡带的末帧哈希与 0.3.10
 **逐位相同**（golden 三例 `0556e78f` / `e82844f7` / `0eb7884c`）。
 
-## 1. 资产：14 主包（macOS 首次进 Release）+ 5 符号包 + 3 平台 zip
+## 1. 资产：14 主包（macOS 首次进 Release）+ 3 平台 zip = 17 个
 
 | 组 | 内容 |
 |---|---|
 | 64 位（9） | `windows-x64` `windows-arm64` `linux-x64` `linux-arm64` `macos-x64` `macos-arm64` `android-arm64` `android-x86_64` `lakka-arm64` |
 | 32 位（5） | `windows-x86` `linux-x86` `linux-armhf` `android-armv7` `android-x86` |
-| 符号包（5） | 五个 ELF 平台的 `-debuginfo.zip` |
 | 平台资产（3） | `makecode_arcade_ctr.zip`（3DS）/ `makecode_arcade_vita.zip`（Vita）/ `makecode_arcade_switch.zip`（Switch） |
 
 > **2026-12-17 补发**：`android-x86` / `android-x86_64` 两个包在 v0.3.11 发布后
 > 追加到本 Release（版本号与卡带格式不变，未升版本、未改 tag）。两者给
 > **Android 模拟器**用，真机 ARM 设备仍选 `android-arm64` / `android-armv7`；
 > 均在 32/64 位 AVD 上跑过 golden 逐位一致，与 buildbot 四 ABI 覆盖对齐。
+>
+> **2026-12-19**：未 strip 符号包不再随 Release 发布，只留构建侧 CI artifact
+> （`release-symbols`，含 build-id 配对），玩家无需下载；排查需找维护者。
 
 **macOS（`macos-x64` / `macos-arm64`）首次随 Release 发布**，且不是"编过就算"：
 两个包都在 GitHub 真实 macOS runner 上 dlopen 实跑——golden 三例末帧哈希与

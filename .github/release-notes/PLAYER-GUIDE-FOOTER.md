@@ -21,9 +21,6 @@
 | `makecode_arcade_android-x86.zip` | Android 模拟器 32 位（x86，真机不要选） |
 | `makecode_arcade_lakka-arm64.zip` | Lakka / LibreELEC（musl 系统） |
 
-`*-debuginfo.zip` 是对应 Linux/Lakka 包的调试符号，只有要把崩溃地址翻译回
-源码行时才需要，玩家跳过。
-
 **二、3DS / Vita / Switch 静态核心文件（先装官方 RetroArch，再并入核心）**
 
 | 文件 | 给谁用 |

@@ -33,11 +33,12 @@ PCs and low-end ARM handhelds (RK3326 / RK3566 and similar).
 
 ## Release platforms
 
-Every `core-v*` tag ships a full asset set: **14 core packages + 5 debuginfo
-packages + 3 platform bundles**, see
+Every `core-v*` tag ships a full asset set: **14 core packages + 3 platform
+bundles = 17 assets**, see
 [Releases](https://github.com/whmzsu/makecode-arcade-libretro/releases)
 (v0.3.11 gained the Android x86/x86_64 packages on 2026-12-17, without a version
-bump or a new tag).
+bump or a new tag; since 2026-12-19 symbol packages are no longer shipped in
+the Release — they stay as a CI artifact only).
 All platforms run the same **PXT64** cartridge format — 32-bit targets go
 through the GC side-table scheme (Plan A) with the identical image, so no
 separate cartridges are needed.
@@ -45,17 +46,19 @@ separate cartridges are needed.
 | Platform | Assets (since `core-v0.3.10`) | Bits | Format / notes |
 |---|---|---|---|
 | Windows | `makecode_arcade_windows-x64` / `-arm64` / `-x86` | x64 / ARM64 / x86 (32-bit) | standard libretro core (.dll) |
-| Linux (glibc ≥ 2.17) | `makecode_arcade_linux-x64` / `-arm64` / `-x86` / `-armhf` | x64 / ARM64 / x86 / ARMhf (last two 32-bit) | glibc dynamic DSO; each has a paired `-debuginfo` (build-id + addr2line) |
+| Linux (glibc ≥ 2.17) | `makecode_arcade_linux-x64` / `-arm64` / `-x86` / `-armhf` | x64 / ARM64 / x86 / ARMhf (last two 32-bit) | glibc dynamic DSO; stripped, unstripped symbols only as CI artifact |
 | Android | `makecode_arcade_android-arm64` / `-armv7` / `-x86_64` / `-x86` | ARM64 / x86_64 (64-bit), ARMv7 / x86 (32-bit) | arm64 is 16 KB page aligned; x86/x86_64 target Android emulators (added in v0.3.11) |
-| macOS | `makecode_arcade_macos-x64` / `-arm64` | x64 / ARM64 | libretro core (.dylib); reproducible zig cross-build, no debuginfo package |
+| macOS | `makecode_arcade_macos-x64` / `-arm64` | x64 / ARM64 | libretro core (.dylib); reproducible zig cross-build, not stripped, no symbol package |
 | Lakka / LibreELEC | `makecode_arcade_lakka-arm64` | ARM64 | **musl fully-static DSO** (no NEEDED entries; dlopen-able on any Linux) |
 | Nintendo Switch | `makecode_arcade_switch` | ARM64 | NRO + `.info` (RetroArch NX) |
 | Nintendo 3DS | `makecode_arcade_ctr` | ARM11 (32-bit) | `.cia` + `.info` |
 | PS Vita | `makecode_arcade_vita` | ARMv7 (32-bit) | `.self` + `.info`, loaded by an already-installed RetroArch |
 
-> Debuginfo packages cover ELF platforms only (linux x64 / arm64 / x86 /
-> armhf + lakka — 5 total), paired with the main package via
-> `--build-id=sha1`; for Windows troubleshooting see the "Testing" section.
+> Unstripped symbol packages (linux x64 / arm64 / x86 / armhf + lakka — 5 total)
+> are no longer shipped in the Release since 2026-12-19; they stay as a CI
+> artifact (`release-symbols`), paired with the main package via
+> `--build-id=sha1` for maintainer crash triage. For Windows troubleshooting
+> see the "Testing" section.
 > 3DS / Vita installation and known limitations: see `docs/3DS-VITA-TEST.md`;
 > Switch: `docs/SWITCH-BUILD.md`; beginner steps are in the subsections below.
 
@@ -120,7 +123,7 @@ makecode_arcade/
 │   ├── build_target.sh     Single-target cross-compile (zig; Android uses NDK clang)
 │   ├── build_matrix.sh     Release matrix (13 mainstream targets: 8×64-bit + 5×32-bit) / --all for every architecture
 │   ├── build_musl.sh       Lakka package (fully static musl) build
-│   ├── package_release.sh  Package release zips (core + .info + notes + strip/debuginfo)
+│   ├── package_release.sh  Package release zips (core + .info + notes + strip; symbols → CI artifact)
 │   ├── verify_release.py   Hard release assertions (arch / e_machine / 16KB / NODELETE / version)
 │   ├── check_pxt_patches.py  Table-driven check of the 19 vendored pxt patches
 │   ├── setup_vita_gl_stack.sh  One-shot Vita GL dependency chain (taiHEN → SceShaccCgExt → vitashark → math-neon → vitaGL)
@@ -491,7 +494,7 @@ bottom of the Actions run page).
 | `Switch NRO (reusable)` | devkitA64 container | Core static lib + RA NRO (calls `nx.yml`; lands in the release on tags) |
 | `pxt-patches` | pure Python, no compiling | Verifies the 19 required patches in the vendored pxt tree are still present (seconds) |
 | `package` | Collects distro-toolchain artifacts → `tools/package_release.sh` | 5 zips |
-| `release` (only on `core-v*` tags) | Collects `zig-*` + `android-*` + `lakka-musl` artifacts → `package_release.sh` → `gh release create` | `package_release.sh` builds **14 platform zips** (9 64-bit + 5×32-bit; including `windows-arm64`/`windows-x86`, which only zig can produce, and `lakka-arm64`, which only the musl toolchain can produce); with 5 debuginfo + 3 frontend bundles, 22 zips are uploaded at once |
+| `release` (only on `core-v*` tags) | Collects `zig-*` + `android-*` + `lakka-musl` artifacts → `package_release.sh` → `gh release create` | `package_release.sh` builds **14 platform zips** (9 64-bit + 5×32-bit; including `windows-arm64`/`windows-x86`, which only zig can produce, and `lakka-arm64`, which only the musl toolchain can produce); with 3 frontend bundles, 17 zips are uploaded at once |
 
 The three 3DS/Vita/Switch rows above are **reusable workflows**
 (`3ds-vita.yml`: core-ctr / core-vita / ra-ctr / ra-vita; `nx.yml`:
@@ -549,31 +552,30 @@ Division of labor between the two CI files, don't mix them up:
 Once those and `zig-*` / `android-*` / `lakka-musl` all finish, the `release`
 job packages **14 platform zips** (9 64-bit + 5×32-bit) with the same local
 `tools/package_release.sh`, folds in the three frontend bundles, and uploads
-**all 22 zips in one `gh release create`** (the called workflows' upload jobs
+**all 17 zips in one `gh release create`** (the called workflows' upload jobs
 skip themselves). What each asset is for is spelled out in a grouped table at
 the end of the release notes (`.github/release-notes/PLAYER-GUIDE-FOOTER.md`)
 — just pick one from each group.
 
 - Packaging strips Linux/ELF cores (unstripped linux-arm64 is 5.0 MB, 4.3 MB
   of `.debug_*`; stripped it is 732 KB with a bit-identical last frame). The
-  five ELF platforms (linux-x64 / linux-arm64 / linux-x86 / linux-armhf /
-  lakka-arm64) also ship a `makecode_arcade_<platform>-debuginfo.zip`
-  containing the unstripped original, only needed to translate crash
-  addresses back to source lines. Both are tied together by the
-  `-Wl,--build-id=sha1` build-id, so the core part totals **19 zips**
-  (14 main + 5 debuginfo), plus 3 platform zips (`makecode_arcade_ctr.zip` /
-  `_vita.zip` / `_switch.zip` — the 3DS/Vita/Switch core files and info are
-  bundled per platform, info is no longer a separate asset): 22 zips per
-  Release in total. The two macOS dylib packages are unstripped with no
-  debuginfo counterpart.
+  unstripped originals for the five ELF platforms (linux-x64 / linux-arm64 /
+  linux-x86 / linux-armhf / lakka-arm64) are packed as symbol zips that, since
+  2026-12-19, stay as a CI artifact (`release-symbols`) instead of shipping in
+  the Release; they are tied to the main package by the `-Wl,--build-id=sha1`
+  build-id for maintainer crash triage. So the Release core part is **14 main
+  zips**, plus 3 platform zips (`makecode_arcade_ctr.zip` / `_vita.zip` /
+  `_switch.zip` — the 3DS/Vita/Switch core files and info are bundled per
+  platform, info is no longer a separate asset): 17 zips per Release in total.
+  The two macOS dylib packages are unstripped with no symbol counterpart.
 - Credentials use the repo's built-in `GITHUB_TOKEN` (job-level
   `contents: write`; globally still read-only). **No PAT needed.** Release
   objects and asset uploads only exist over the HTTPS API — git/SSH can't
   reach that layer; the SSH key only pushes commits and tags.
-- Hard assertions before release: exactly 14 main packages and 5 debuginfo
-  packages, every main package's `.info` `display_version` must equal the
-  tag — one short or mismatched version turns the job red, so a partial
-  release can't ship.
+- Hard assertions before release: exactly 14 main packages and 3 platform
+  bundles, every main package's `.info` `display_version` must equal the tag;
+  a symbol zip in the Release directory also fails the check. One short or
+  mismatched version turns the job red, so a partial release can't ship.
 - Release notes come from `.github/release-notes/<tag>.md`; falls back to a
   locally generated commit list if missing.
 - Re-run safe: if the Release exists, it goes through `upload --clobber` +
