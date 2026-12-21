@@ -149,6 +149,12 @@ X、Y、L 未映射 → 仍是白底（不会误触发）
 无输入 white / port0→红 / port1→黄 / port2→绿 / port3→蓝
 ```
 
+**全键位矩阵回归**：`tools/make_input_matrix_probe.py` 生成 `input_matrix_probe.pxt64`
+—— 4 行（玩家）× 6 列（A/B/LEFT/RIGHT/UP/DOWN）的 sprite 网格，对应键按下时
+把该格染成玩家色。基线里 65 条用例逐键断言：24 条映射键（4 端口 × 6 键，
+任一端口错位或按键错映射都会让对应格子变色）、32 条未映射键（X/Y/L/R/L2/R2/L3/R3 × 4 端口静默）、8 条系统键边界（START/SELECT 仅 port0 生效，port1-3 静默）。
+用 sprite 而非 `screen.fillRect` 是因为后者画在 `onUpdate` 里会被场景渲染覆盖。
+
 描述符本身另有静态自检（`libretro_host.py --dry` 的"输入配置自检"）：
 端口必须是 0-3、同一个 (端口, 键) 不得重复、恰好 1 条 Game Menu、1 条 Reset
 （且都只在端口 0）、不得再发核心选项。

@@ -3,7 +3,7 @@
 #
 # 由 .github/workflows/build.yml 的 macos-verify job 调用（两条 runner：
 # Apple Silicon arm64 / Intel x64）。做三件事：
-#   1. ci_regress.sh 跑 golden 三例，与共享基线逐位比对
+#   1. ci_regress.sh 跑 golden 全部 72 例，与共享基线逐位比对
 #   2. --reinit=2 三轮加载，确认 PATCH 20 的像素格式协商每轮都重做
 #   3. 失败时留末帧 BMP 供排查
 #

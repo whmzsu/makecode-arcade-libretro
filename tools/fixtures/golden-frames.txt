@@ -3,17 +3,25 @@
 # 格式：<相对仓库根的卡带路径>|<帧数>|<额外宿主参数，无则 ->|<末帧 MD5>
 # 比对：tools/ci_regress.sh <core>      重新生成：tools/ci_regress.sh <core> --record
 #
-# 为什么只有 3 条：这三条各自盯一条不同的链路，多跑同构用例只会拖慢 CI。
+# 基础三条各自盯一条不同的链路：
 #   ping  300 帧 无输入 —— 静态场景 + 定时器/随机数（每次启动画面都在动）
 #   probe 120 帧 无输入 —— 纯色背景，断言"渲染链路输出的是正确颜色"
 #   probe 120 帧 按 A   —— 断言"RetroPad A → MakeCode A"，输入映射一改就红
 #
+# 多人 4 条：multi_probe 卡带四个玩家的 A 各刷不同颜色。port N 按 A 必须驱动
+# controller.player(N+1).A（keycode 偏移 7*N）；任一端口映射错位都会让哈希漂移。
+#
+# 全键位矩阵（input_matrix_probe）：4 行(玩家)×6 列(A/B/LEFT/RIGHT/UP/DOWN)
+# 的 sprite 网格，按键把对应格子染成玩家色。24 条映射键逐键断言
+# 「port N 的键 → controller.player(N+1) 的对应键」，任一端口错位/按键错映射
+# 都会让对应格子变色，末帧哈希立刻红。另有 32 条未映射键 + 8 条系统键边界：
+#   X/Y/L/R/L2/R2/L3/R3 × 4 端口全静默（画面 == 无输入）
+#   START/SELECT 仅 port0 生效（开菜单/重置），port1-3 静默
+#
 # 口径与编译器、架构都无关：同一份源码在 zig/x86_64-windows、gcc 13/x86_64-linux、
 # zig 2.17/aarch64-linux-gnu（qemu）三处跑出的末帧逐位相同（2026-11-08 工具机
-# 三构型实测），所以这组值可以跨构型共用。但**改核心、改帧数、改输入时序必须
-# --record 重生成**，否则基线本身就成了误报源。
-# 本地多人：multi_probe 卡带四个玩家的 A 各刷不同颜色。port N 按 A 必须驱动
-# controller.player(N+1).A（keycode 偏移 7*N）；任一端口映射错位都会让哈希漂移。
+# 三构型实测），所以这组值可以跨构型共用。但**改核心、改帧数、改输入时序、
+# 换编译器后都必须 --record 重生成**，否则基线本身就成了误报源。
 tools/fixtures/ping.pxt64|300|-|0556e78f7ce0e828f2dc922d210dc047
 tools/fixtures/probe.pxt64|120|-|e82844f7160449d1767aa69afe788800
 tools/fixtures/probe.pxt64|120|--press=A --release=100000|0eb7884cb40cef0cb549946af3a942ab
@@ -21,3 +29,68 @@ tools/fixtures/multi_probe.pxt64|60|--port=0 --press=A|0eb7884cb40cef0cb549946af
 tools/fixtures/multi_probe.pxt64|60|--port=1 --press=A|aab0c6e8e88d6f9e0e8bb6bbbb0a4619
 tools/fixtures/multi_probe.pxt64|60|--port=2 --press=A|4b7aded7d583ca63394a9591fad79543
 tools/fixtures/multi_probe.pxt64|60|--port=3 --press=A|6208cdcca7a75f42997ce50d69aca199
+tools/fixtures/input_matrix_probe.pxt64|60|-|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=A|e1026d5113122c75d1523112139f1072
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=B|0929a4199cf19c41f0cd09271ca1e81c
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=LEFT|f07a3304ded1c1c5ff9dbba28625bea6
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=RIGHT|e2026abca2c4235d01b1da06000b7928
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=UP|2923060eaf7dc3f390cea665e4ad0842
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=DOWN|d70d3b87078b3e5a3f97d3c36f11289f
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=A|50cb01e224b1b1e9d03e42ee2062a3f9
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=B|43b80094b6e94f423d5ce65f5153c0ff
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=LEFT|bea59ec8d6d1ad87e5442835c238351f
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=RIGHT|d19c89bd5f503f881c1acf6075c0eb3b
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=UP|5cb1eaeab1b38fb8706aecfa00db86ec
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=DOWN|f8b16f556ac8222d45ccf163d9ce6407
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=A|696749a51343c11278ab42ec80de6a5d
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=B|145236bb0a43e765263b49b31c04cbc1
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=LEFT|f581886f5caacd99bc64980df5563e02
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=RIGHT|91da1dfa4f832d2da2c00cae120b12fb
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=UP|f0098cb94b3d60982014a4d9d9cb9904
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=DOWN|934e7b4987c569dd510910b88cff8f91
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=A|4ead670add95c4572eb64501791e21e5
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=B|d6c28ac5c97078edef6bcd1dc89f774c
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=LEFT|55a7f0e4adee04d52f459a24d8868946
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=RIGHT|4115124fc5d1439bb27932aababfb7c2
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=UP|7dc9439fe3d4b8677a504047f605c86f
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=DOWN|2f5e39908ec017f9f8dec22bdd32ae73
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=X|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=Y|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=L|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=R|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=L2|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=R2|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=L3|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=R3|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=X|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=Y|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=L|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=R|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=L2|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=R2|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=L3|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=R3|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=X|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=Y|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=L|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=R|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=L2|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=R2|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=L3|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=R3|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=X|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=Y|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=L|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=R|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=L2|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=R2|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=L3|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=R3|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=START|9078e067e8df334e98753fa9acb62539
+tools/fixtures/input_matrix_probe.pxt64|60|--port=0 --press=SELECT|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=START|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=1 --press=SELECT|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=START|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=2 --press=SELECT|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=START|3c2b9a0dc57417bf076fe545149ecc60
+tools/fixtures/input_matrix_probe.pxt64|60|--port=3 --press=SELECT|3c2b9a0dc57417bf076fe545149ecc60
