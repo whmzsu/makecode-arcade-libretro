@@ -15,6 +15,8 @@ dlopen 加载 .dll/.so 再逐符号调用"这条真实路径 —— 而真机上
   --press=A             从第 5 帧起按住该物理键（A/B/X/Y/L/R/SELECT/START/UP/…）
   --press-at=N          改用第 N 帧按下（测 reset 用：--press=SELECT --press-at=60）
   --seq=A@120,B@160     按脚本依次按多个键（每个键按 20 帧），测"重置后是否还活着"
+                        多端口用前缀 P0:/P1:/P2:/P3:（或 0:/1:/2:/3:），如
+                        --seq=P0:A@10,P1:A@80（先 port0 过开场，再按 port1）
   --switch=PATH         跑完帧后 unload -> 加载第二张卡带 -> 再跑一半帧数（测换游戏）
   --dlclose             结束前 dlclose 核心库（模拟前端关闭游戏/退出，测卸载崩溃）
   --release=N           第 N 帧松开
@@ -451,19 +453,32 @@ def main():
                 say(f"[FAIL] --seq 格式应为 KEY@frame，收到 {item!r}")
                 return 2
             kname, kframe = item.split("@", 1)
+            sport = INPUT_PORT
+            if ":" in kname:
+                pstr, kname = kname.split(":", 1)
+                pstr = pstr.strip().lower()
+                if pstr.startswith("p"):
+                    pstr = pstr[1:]
+                try:
+                    sport = int(pstr)
+                except ValueError:
+                    sport = -1
+                if sport not in PORT_HELD:
+                    say(f"[FAIL] --seq 端口前缀应为 P0-P3（或 0-3），收到 {item!r}")
+                    return 2
             kname = kname.strip().upper()
             if kname not in JOYPAD:
                 say(f"[FAIL] --seq 未知按键 {kname}")
                 return 2
             kid = JOYPAD[kname]
             f = int(kframe)
-            seq_events.setdefault(f, []).append((kid, True))
-            seq_events.setdefault(f + 20, []).append((kid, False))
+            seq_events.setdefault(f, []).append((sport, kid, True))
+            seq_events.setdefault(f + 20, []).append((sport, kid, False))
         say("== 输入脚本：" + ", ".join(
-            f"frame {f} {'按' if d else '松'} {n}"
+            f"frame {f} p{port} {'按' if down else '松'} {n}"
             for f in sorted(seq_events)
-            for n, d in [(next((k for k, v in JOYPAD.items() if v == kid), "?"), down)
-                         for kid, down in seq_events[f]]))
+            for port, kid, down in seq_events[f]
+            for n in [next((k for k, v in JOYPAD.items() if v == kid), "?")]))
 
     press_id = None
     if cfg["press"]:
@@ -629,11 +644,12 @@ def main():
                 elif (i - 20) in pf:
                     target.discard(press_id)
                     say(f"   [host] frame {i}: 松开 {cfg['press']}")
-            for kid, down in seq_events.get(i, []):
+            for sport, kid, down in seq_events.get(i, []):
+                slot = PORT_HELD[sport]
                 if down:
-                    target.add(kid)
+                    slot.add(kid)
                 else:
-                    target.discard(kid)
+                    slot.discard(kid)
             if press_id is not None and cfg["release"] and i == cfg["release"]:
                 target.discard(press_id)
                 say(f"   [host] frame {i}: 松开 {cfg['press']}")
