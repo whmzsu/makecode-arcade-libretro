@@ -51,7 +51,7 @@
 > 启动也可，title takeover 拿完整内存；RA 的默认目录固定在 `sdmc:/retroarch/`，与
 > NRO 实际位置无关。不要从相册图标进——applet 模式内存只有几百 MB。）
 >
-> **更名说明**：自本版起，3DS/Vita 的核心文件从旧短名 `mca_libretro.cia/.self`
+> **更名说明**：自 v0.3.11 起，3DS/Vita 的核心文件从旧短名 `mca_libretro.cia/.self`
 > 统一更名为 `makecode_arcade_libretro.cia/.self`（与 PC/Android/Switch 一致，
 > info 同步更名）。功能无变化；**Vita 老用户请删除旧文件** `mca_libretro.self`
 > 与 `mca_libretro.info`（否则 Load Core 列表会出现重复项），3DS 按标题 ID
