@@ -207,6 +207,8 @@ On Windows, download the portable package and unzip; drag a `.png` onto `cartcon
 
 > **Want to remap?** While the game is running, press RetroArch's hotkey to open the **Quick Menu → Controls** to rebind — e.g. swap A/B, or make another key the menu. This core has **no "Options" page** (the Options entry in the Quick Menu is empty); all key adjustments happen in this one place.
 
+> **Stick not moving you?** That is a RetroArch front-end setting, not a core issue: in **Quick Menu → Controls**, set that port's **Analog to Digital Type** to **Left Analog** and the left stick acts as the D-pad. For multiplayer, set it once per controller port. The core only reads digital directions; the front-end conversion feeds them straight in, so nothing needs to change in the core.
+
 > Tip: RetroArch itself also has a "open Quick Menu" hotkey (which may also be bound to Start/Select by default). If pressing Start also pops up the RetroArch menu, go to **Settings → Input → Hotkeys** and rebind or set Menu Toggle to none.
 
 ---

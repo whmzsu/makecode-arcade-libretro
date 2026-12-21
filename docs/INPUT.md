@@ -115,6 +115,16 @@ int16_t m = g_input_state(port, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_M
 弱机上每帧 7 次跨模块回调不算小开销，支持就走位掩码。两条路径都保留
 （`g_bitmask` 为假时退回逐键查询），按端口分别读，并都有测试覆盖。
 
+### 5. 摇杆 → 方向键：前端负责，core 不读 analog
+
+**别在 core 里加摇杆映射**——RetroArch 已有现成的 **Analog to Digital Type**
+（Quick Menu → Controls → 对应端口），设为 `Left Analog` 就把左摇杆的推力转成
+D-Pad 数字方向键，前端直接通过 `RETRO_DEVICE_ID_JOYPAD_*` 喂进来，`map_buttons()`
+原样接住。core 从不读 `RETRO_DEVICE_ANALOG` 这件事反而是好事：1.9.6 起前端对
+"core 读 analog 就自动关掉转数字"的防呆逻辑因而不触发，设置一次就稳定生效。
+多人时每个端口各设一次（前端是 per-port 设置）。玩家侧说明见 `docs/玩家指南.md`
+的「推摇杆不走」。
+
 ## 三、验证方法
 
 `tools/make_probe_cartridge.py` 生成 `out/pxt64/probe.pxt64`：每个按键事件
@@ -253,9 +263,9 @@ malloc 分配的（`vm_host.cpp` 的 `start_vm_from_orig()`），每次重启 ma
 
 ## 五、已知边界
 
-1. **只有 1 个端口**（单人）。MakeCode 支持 P2（键值 +7），需要增加
-   `port=1` 的描述符与 `retro_set_controller_port_device(1, …)`；真机 2P 怎么
-   映射还没定，等有双人游戏需求再做。
+1. **最多 4 个端口**（v0.3.12 起）。端口 0-3 对应
+   `controller.player1`~`player4`，默认只有端口 0 启用；要在 Controls 页把用到的
+   端口 Device 设为 Joypad。卡带本身没写多人逻辑时，开多端口也仍是单人玩。
 2. **菜单键不是硬件 MENU**：MakeCode 真机的 menu 是独立小键，我们在
    RetroPad 上借 START 模拟。注意 RetroArch 自带的热键 **Menu Toggle**（呼出
    前端快速菜单）默认也可能落在 START/SELECT 上 —— 那是前端的键，与核心无关；
@@ -272,20 +282,14 @@ malloc 分配的（`vm_host.cpp` 的 `start_vm_from_orig()`），每次重启 ma
 
 ## 六、超出范围（当前不做）
 
-输入端只对齐官方硬件的单人能力。以下两项经评估**超出当前项目范围，暂不实现**：
+输入端对齐官方硬件的基本能力，另加一项 sim/PC 专属的本地多人。以下**超出当前项目范围**：
 
 1. **联机（RetroArch Netplay）不做**。RetroArch 的联机依赖确定性存档
    `retro_serialize` / `retro_serialize_size`，本项目两者为 stub
    （`size=0`，前端据此禁用 Netplay/rewind/runahead，见
-   `core/src/libretro_core.cpp:389`）。官方 MakeCode 真机的"联机"实为
+   `core/src/libretro_core.cpp:464`）。官方 MakeCode 真机的"联机"实为
    **link cable 连接两台物理机**各自跑一份游戏，并非网络对战；在本 core 语境下
    等价于"两台独立 core 进程 + 串口桥接"，超出 libretro 模型，且其 link 协议后端
    （`runtime/pxtapp/game/multiplayer.cpp`）目前为空壳实现。
-2. **单机多人（同设备多手柄 / 2-4 人）暂不做**。核心输入 `read_joypad_mask()`
-   硬编码只读 `port=0`（见二.4 位掩码路径，`g_input_state(0, …)`），
-   `multiplayer` 扩展的 C++ 后端也是空实现（`postImage`/`setOrigin` 全空）。
-   要做需核心侧循环多端口 + 补运行时 player 输入分发，属**架构级改造**；且官方真机
-   本身**不支持同机多手柄**（靠两台机 link），这是 sim/PC 专属玩法，与"对齐真机"
-   路线 B 有张力。
 
-> 若未来有需求，两项应作为独立 P3 评估，不混进"对齐官方硬件"的主线。
+> 单机多人（同设备 2-4 手柄）已于 v0.3.12 实现，见二.2b 与二.3。
