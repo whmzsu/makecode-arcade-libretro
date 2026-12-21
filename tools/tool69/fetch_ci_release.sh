@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 从 GitHub Release 下载 CI 发版资产到 work/release/ci/<tag>/。
-# 用法: fetch_ci_release.sh core-v0.3.11
+# 用法: fetch_ci_release.sh core-v0.3.12
 set -euo pipefail
 source /opt/mca/env.sh
 

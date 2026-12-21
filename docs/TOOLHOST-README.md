@@ -177,10 +177,10 @@ chroot "$MCA_SYSROOT_ARM64" /usr/bin/python3 /root/mca/tools/libretro_host.py \
 
 # 正式产物：本地构建包 / CI 下载包 / 版本清理预览
 ./tools/package_release.sh
-"$MCA_BIN/build_frontend_bundles.sh" core-v0.3.11
-"$MCA_BIN/fetch_ci_release.sh" core-v0.3.11
+"$MCA_BIN/build_frontend_bundles.sh" core-v0.3.12
+"$MCA_BIN/fetch_ci_release.sh" core-v0.3.12
 python3 "$MCA_BIN/compare_release_assets.py" \
-    "$MCA_RELEASE_LOCAL/core-v0.3.11" "$MCA_RELEASE_CI/core-v0.3.11/assets"
+    "$MCA_RELEASE_LOCAL/core-v0.3.12" "$MCA_RELEASE_CI/core-v0.3.12/assets"
 "$MCA_BIN/prune_versions.sh" --dry-run
 ```
 

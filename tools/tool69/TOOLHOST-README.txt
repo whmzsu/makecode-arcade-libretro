@@ -67,7 +67,7 @@ env.sh 的 MCA_BUILD_JOBS（默认 6，留 2 核给系统，可临时覆盖）�
   fetch_ci_release.sh <tag> 从 GitHub Release API 下载 CI 资产到 release/ci/<tag>/，
                             逐项校验 size，并写 SOURCE.txt / SHA256SUMS。
   build_frontend_bundles.sh  本地构建 3DS CIA / Vita SELF / Switch NRO 前端整包，
-                            用 $MCA_SRC 0.3.11 刷新 build/workspace/{ctr,vita,nx}
+                            用 $MCA_SRC 0.3.12 刷新 build/workspace/{ctr,vita,nx}
                             后构建，产物落 release/local/<tag>/（共 20 个 zip）。
   vita3k_smoke.sh [tag]     Vita 运行态冒烟：装官方 RA VPK（幂等）+ 导入 self/info，
                             在 Vita3K 里启动并断言 RA 识别 core、进 Running 无崩溃。

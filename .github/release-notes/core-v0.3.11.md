@@ -21,11 +21,12 @@
 > **2026-12-19**：未 strip 符号包不再随 Release 发布，只留构建侧 CI artifact
 > （`release-symbols`，含 build-id 配对），玩家无需下载；排查需找维护者。
 >
-> **2026-12-21：本地多人支持（行为改动，待正式发版）**。core 支持 4 个 RetroPad
-> 端口 → MakeCode `controller.player1`~`player4`，同屏最多 4 人（需卡带本身写了
-> 多人逻辑）。端口 N 的按键按官方 keycode 分段（+7×N）注入，系统键 START/SELECT
-> 只绑端口 0。单人末帧哈希 3/3 逐位不变；新增 4 条多人回归（端口 0-3 的 A 分别
-> 驱动四个玩家）。**本次改动在 v0.3.11 tag 之后，尚待并入下一发版**。
+> **2026-12-21：本地多人支持（行为改动，已在 v0.3.12 发版）**。core 支持 4 个
+> RetroPad 端口 → MakeCode `controller.player1`~`player4`，同屏最多 4 人（需卡带
+> 本身写了多人逻辑）。端口 N 的按键按官方 keycode 分段（+7×N）注入，系统键
+> START/SELECT 只绑端口 0。单人末帧哈希 3/3 逐位不变；新增 4 条多人回归（端口
+> 0-3 的 A 分别驱动四个玩家）。**本次改动在 v0.3.11 tag 之后，用法见 v0.3.12
+> release notes**。
 
 **macOS（`macos-x64` / `macos-arm64`）首次随 Release 发布**，且不是"编过就算"：
 两个包都在 GitHub 真实 macOS runner 上 dlopen 实跑——golden 三例末帧哈希与

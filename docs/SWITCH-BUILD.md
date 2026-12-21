@@ -61,7 +61,7 @@ nro:        拉 RetroArch v1.22.2 + dkp-pacman 装 portlibs（ffmpeg/vpx/opus/
 一条命令完成三套前端整包（3DS CIA / Vita SELF / Switch NRO）：
 
 ```bash
-"$MCA_BIN/build_frontend_bundles.sh" core-v0.3.11
+"$MCA_BIN/build_frontend_bundles.sh" core-v0.3.12
 ```
 
 脚本对 Switch 依次做：

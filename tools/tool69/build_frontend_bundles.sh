@@ -2,10 +2,10 @@
 # 本地构建三套前端整包（3DS CIA / Vita SELF / Switch NRO），与 package_release.sh 的
 # 12+5 标准 core 包一起构成完整 release/local/<tag>/。
 #
-# 用法: build_frontend_bundles.sh [core-v0.3.11]
+# 用法: build_frontend_bundles.sh [core-v0.3.12]
 # 前置: tool69 的 relay 工具链与 RetroArch 树已就绪；仅在本机运行。
 # 并行度: 取 env.sh 的 MCA_BUILD_JOBS（默认 6，留 2 核给系统）；可临时覆盖：
-#   MCA_BUILD_JOBS=4 "$MCA_BIN/build_frontend_bundles.sh" core-v0.3.11
+#   MCA_BUILD_JOBS=4 "$MCA_BIN/build_frontend_bundles.sh" core-v0.3.12
 set -euo pipefail
 source /opt/mca/env.sh
 JOBS="${MCA_BUILD_JOBS:-6}"

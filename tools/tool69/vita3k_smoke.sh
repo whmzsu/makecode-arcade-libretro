@@ -8,7 +8,7 @@
 #     所以 content 加载仍需真机人工操作。
 #   - 模拟器通过 ≠ 真机通过（4:3、C2-12828-1 都是真机专属）。
 #
-# 用法: vita3k_smoke.sh [core-v0.3.11]
+# 用法: vita3k_smoke.sh [core-v0.3.12]
 #   tag 省略时取 release/local 下最新的完整版本。
 # 前置: /opt/mca/env.sh；toolchain/emulators/vita3k 下有 AppImage 与 ra-vpk/。
 set -euo pipefail

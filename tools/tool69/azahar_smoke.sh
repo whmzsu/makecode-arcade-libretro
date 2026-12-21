@@ -8,7 +8,7 @@
 #   - **不加载卡带、不出 frame hash**，content 加载仍需真机人工操作；
 #   - 模拟器通过 ≠ 真机通过（old3ds 算力、4:3 比例都是真机专属）。
 #
-# 用法: azahar_smoke.sh [core-v0.3.11]
+# 用法: azahar_smoke.sh [core-v0.3.12]
 #   tag 省略时取 release/local 下最新的完整版本。
 # 前置: /opt/mca/env.sh；toolchain/emulators/azahar/azahar.AppImage（2126.2）。
 # 注意: AppImage 只带 xcb/wayland Qt 插件（无 offscreen），必须走 xvfb-run；

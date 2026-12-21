@@ -9,7 +9,7 @@
 #   - 模拟器通过 ≠ 真机通过（fw21/22 的 mesa nv50_ir 上游问题是真机专属，见
 #     docs/SWITCH-BUILD.md 的 #18905 边界）。
 #
-# 用法: eden_smoke.sh [core-v0.3.11]
+# 用法: eden_smoke.sh [core-v0.3.12]
 #   tag 省略时取 release/local 下最新的完整版本。
 # 前置: /opt/mca/env.sh；toolchain/emulators/eden/eden.AppImage（v0.2.1）；
 #       toolchain/emulators/keys/{prod,title}.keys（21.2.0，用户自有 dump）。
