@@ -12,6 +12,12 @@
 # zig 2.17/aarch64-linux-gnu（qemu）三处跑出的末帧逐位相同（2026-11-08 工具机
 # 三构型实测），所以这组值可以跨构型共用。但**改核心、改帧数、改输入时序必须
 # --record 重生成**，否则基线本身就成了误报源。
+# 本地多人：multi_probe 卡带四个玩家的 A 各刷不同颜色。port N 按 A 必须驱动
+# controller.player(N+1).A（keycode 偏移 7*N）；任一端口映射错位都会让哈希漂移。
 tools/fixtures/ping.pxt64|300|-|0556e78f7ce0e828f2dc922d210dc047
 tools/fixtures/probe.pxt64|120|-|e82844f7160449d1767aa69afe788800
 tools/fixtures/probe.pxt64|120|--press=A --release=100000|0eb7884cb40cef0cb549946af3a942ab
+tools/fixtures/multi_probe.pxt64|60|--port=0 --press=A|0eb7884cb40cef0cb549946af3a942ab
+tools/fixtures/multi_probe.pxt64|60|--port=1 --press=A|aab0c6e8e88d6f9e0e8bb6bbbb0a4619
+tools/fixtures/multi_probe.pxt64|60|--port=2 --press=A|4b7aded7d583ca63394a9591fad79543
+tools/fixtures/multi_probe.pxt64|60|--port=3 --press=A|6208cdcca7a75f42997ce50d69aca199

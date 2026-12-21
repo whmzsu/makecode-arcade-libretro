@@ -173,7 +173,10 @@ LOG_PREFIX = {LOG_ERROR: "[E]", LOG_WARN: "[W]", LOG_INFO: "[I]", LOG_DEBUG: "[D
 
 OPTIONS = {}             # 核心选项当前值（key -> value）
 BITMASK = False          # GET_INPUT_BITMASKS 的回答
-HELD = set()             # 当前按住的按键 id
+HELD = set()             # 当前按住的按键 id（port 0，默认）
+# 本地多人：每个端口一份按键集合。port 0 直接复用 HELD，保证既有测试零改动。
+PORT_HELD = {0: HELD, 1: set(), 2: set(), 3: set()}
+INPUT_PORT = 0           # --port=N 指定 --press/--seq 投到哪个端口
 
 
 def say(msg):
@@ -345,23 +348,27 @@ def input_poll_cb():
 
 
 def input_state_cb(port, device, index, id_):
+    # 每个端口读自己的按键集合；未指定 --port 时只有 port 0 有键，其余为空，
+    # 对既有单人测试完全等价。
+    held = PORT_HELD.get(port) or set()
     if id_ == ID_JOYPAD_MASK:
         m = 0
-        for b in HELD:
+        for b in held:
             m |= (1 << b)
         return ctypes.c_int16(m & 0xFFFF).value
-    return 1 if id_ in HELD else 0
+    return 1 if id_ in held else 0
 
 
 def parse_args(argv):
     """把 --opt k=v / --press=A 这类选项摘出来，返回剩余位置参数。"""
-    global BITMASK
+    global BITMASK, INPUT_PORT
     pos = []
     cfg = {"bmp": None, "press": None, "press_at": 4, "release": None, "dry": False,
            "seq": None, "switch": None, "dlclose": False, "data_dir": None,
            "turbo": False, "hold_from": None, "reinit": 0,
            "random_input": None, "random_interval": 18,
-           "hash_every": 0}       # >0：每 N 帧输出一次画面哈希
+           "hash_every": 0,       # >0：每 N 帧输出一次画面哈希
+           "port": 0}             # --port=N：按键投到哪个 RetroPad 端口（本地多人）
     for a in argv:
         if a.startswith("--bmp="):
             cfg["bmp"] = a.split("=", 1)[1]
@@ -372,6 +379,12 @@ def parse_args(argv):
             if "=" in kv:
                 k, v = kv.split("=", 1)
                 OPTIONS[k.strip()] = v.strip()
+        elif a.startswith("--port="):
+            cfg["port"] = int(a.split("=", 1)[1])
+            if cfg["port"] not in PORT_HELD:
+                raise ValueError(f"--port 只能是 0-3，收到 {cfg['port']}")
+            INPUT_PORT = cfg["port"]
+            say(f"== 输入端口：--port={INPUT_PORT}（按键投到 RetroPad 端口 {INPUT_PORT}）")
         elif a.startswith("--press="):
             cfg["press"] = a.split("=", 1)[1].upper()
         elif a.startswith("--press-at="):
@@ -522,8 +535,9 @@ def main():
     buf = ctypes.create_string_buffer(raw, len(raw))   # 可写且 16 字节对齐
     say(f"   [host] {len(raw)} 字节")
 
-    say("== 6. retro_set_controller_port_device(0, JOYPAD=1)")
-    lib.retro_set_controller_port_device(0, 1)
+    say("== 6. retro_set_controller_port_device(0-3, JOYPAD=1)（本地多人 4 端口）")
+    for _p in range(4):
+        lib.retro_set_controller_port_device(_p, 1)
 
     say("== 7. retro_load_game")
     gi = retro_game_info(path=content_path.encode(), data=ctypes.cast(buf, ctypes.c_void_p),
@@ -551,12 +565,18 @@ def main():
                        (2, "SELECT"), (3, "START")]:
         if need not in ids:
             problems.append(f"描述符缺 {name}（id={need}）")
-    # 一个 RetroPad 键只能有一条描述：重复条目会让 Controls 页出现
-    # 两条同名/同键的行（曾出现「两条 Menu、没有 Reset」）
-    dup = {i for i in ids if ids.count(i) > 1}
+    # 同一个 (port, 键) 只能有一条描述：重复条目会让该端口的 Controls 页出现
+    # 两条同名/同键的行（曾出现「两条 Menu、没有 Reset」）。
+    # 本地多人后 4 个端口各有 A/B/方向，按 (port,id) 判重而不是全局按 id。
+    port_ids = [(d[0], d[3]) for d in stats["descriptors"]]
+    dup = {pi for pi in port_ids if port_ids.count(pi) > 1}
     if dup:
-        names = ", ".join(JOYPAD_NAMES.get(i, str(i)) for i in sorted(dup))
-        problems.append(f"描述符里同一个键出现多条：{names}")
+        names = ", ".join(f"port {p} 的 {JOYPAD_NAMES.get(i, str(i))}" for p, i in sorted(dup))
+        problems.append(f"描述符里同一个端口的同一个键出现多条：{names}")
+    # 本地多人：4 个端口都应有描述符；系统键（Game Menu/Reset）只在 port 0。
+    ports = sorted({d[0] for d in stats["descriptors"]})
+    if ports != [0, 1, 2, 3]:
+        problems.append(f"描述符端口应为 0-3，实际 {ports}")
     # 菜单与重置必须各恰好一条，且标签能区分（前端另有自己的 "Menu Toggle"）
     menus = [d for d in stats["descriptors"] if "Game Menu" in d[4]]
     resets = [d for d in stats["descriptors"] if "Reset" in d[4]]
@@ -588,36 +608,37 @@ def main():
             rng = random.Random(cfg["random_input"])
             say(f"== 9b. 随机输入：seed={cfg['random_input']}，"
                 f"每 {cfg['random_interval']} 帧换一次（方向盘 + ABXY/LR）")
+        target = PORT_HELD[INPUT_PORT]   # 按键投到指定端口（port 0 即原 HELD）
         for i in range(n):
             # 随机按键：模拟玩家乱按（先于 press/seq 生效，两者可叠加）
             if rng is not None and i % cfg["random_interval"] == 0:
-                HELD.clear()
+                target.clear()
                 if rng.random() < 0.55:
-                    HELD.add(rng.choice(RANDOM_DIRS))
+                    target.add(rng.choice(RANDOM_DIRS))
                     if rng.random() < 0.25:
-                        HELD.add(rng.choice(RANDOM_DIRS))
+                        target.add(rng.choice(RANDOM_DIRS))
                 if rng.random() < 0.45:
-                    HELD.add(rng.choice(RANDOM_ACTIONS))
+                    target.add(rng.choice(RANDOM_ACTIONS))
                     if rng.random() < 0.25:
-                        HELD.add(rng.choice(RANDOM_ACTIONS))
+                        target.add(rng.choice(RANDOM_ACTIONS))
             if press_id is not None:
                 pf = {int(x) for x in str(cfg["press_at"]).split(",")}
                 if i in pf:
-                    HELD.add(press_id)
-                    say(f"   [host] frame {i}: 按下 {cfg['press']}")
+                    target.add(press_id)
+                    say(f"   [host] frame {i}: 按下 {cfg['press']}（port {INPUT_PORT}）")
                 elif (i - 20) in pf:
-                    HELD.discard(press_id)
+                    target.discard(press_id)
                     say(f"   [host] frame {i}: 松开 {cfg['press']}")
             for kid, down in seq_events.get(i, []):
                 if down:
-                    HELD.add(kid)
+                    target.add(kid)
                 else:
-                    HELD.discard(kid)
+                    target.discard(kid)
             if press_id is not None and cfg["release"] and i == cfg["release"]:
-                HELD.discard(press_id)
+                target.discard(press_id)
                 say(f"   [host] frame {i}: 松开 {cfg['press']}")
             if press_id is not None and cfg.get("hold_from") is not None and i >= cfg["hold_from"]:
-                HELD.add(press_id)
+                target.add(press_id)
             lib.retro_run()
             if (i + 1) % 30 == 0:
                 say(f"   [{tag}] frame {i + 1}: video={stats['video_frames']} "

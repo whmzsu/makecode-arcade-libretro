@@ -123,7 +123,7 @@ makecode_arcade/
 │   ├── libretro_host.py    假前端宿主 + 描述符静态自检（--dry）
 │   ├── ci_regress.sh / coverage.sh / fuzz_pxt.sh / retroarch_smoke.sh  回归/覆盖率/fuzz/真前端冒烟
 │   ├── test_buttons.py / test_lifecycle.py  按键与生命周期回归
-│   ├── make_probe_cartridge.py / make_test_cartridge.py  探针/合成卡带生成器
+│   ├── make_probe_cartridge.py / make_test_cartridge.py / make_multi_probe.py  探针/合成/多人卡带生成器
 │   ├── extract_png_meta.py 独立 PNG 卡带解码验证工具（纯 Python 标准库）
 │   ├── gen_cia_assets.py   CIA 素材生成器；core_pc.py / check_pe.py / inspect_binary.py  产物体检
 │   ├── fixtures/           回归夹具（golden 末帧 / crash 卡带 / corpus.json）
@@ -655,10 +655,29 @@ functions.json 逐字节一致）。
 | START | Game Menu | 游戏内菜单（真机右侧的菜单小键） |
 | SELECT | Reset | 真机右侧的重置小键，按一下重开当前游戏 |
 
+### 本地多人（最多 4 人）
+
+核心支持 4 个 RetroPad 端口，对应 MakeCode Arcade 的 `controller.player1`~`player4`：
+接上第 2/3/4 个手柄，前端会自动分配到端口 1/2/3，游戏里用多人积木
+（`controller.player2.A` 等）即可同屏游玩。**只有写了多人逻辑的卡带才需要**——
+单人游戏接多个手柄也不受影响。
+
+| 端口 | MakeCode 玩家 | 游戏键 | 系统键 |
+|---|---|---|---|
+| 0 | player1 | A/B/方向/菜单 | START=Game Menu、SELECT=Reset |
+| 1 | player2 | A/B/方向 | 无（系统键只绑端口 0） |
+| 2 | player3 | A/B/方向 | 无 |
+| 3 | player4 | A/B/方向 | 无 |
+
+端口 N 的按键按 MakeCode 官方 keycode 分段（每个玩家 7 个键，player N = base + 7×N）
+注入，与官方模拟器行为一致。重启（SELECT）和游戏菜单（START）是全局操作，
+只认端口 0，避免其他玩家误触。
+
 **核心不带任何选项**（快捷菜单 → 选项里是空的）。所有按键调整都在
 快捷菜单 → 控制（Controls）里做，这一页由 core 的 `SET_INPUT_DESCRIPTORS`
-提供 8 条带语义的标签（`A -> MakeCode A (jump / OK)`、
-`Start -> Game Menu (in-game menu key)`、`Select -> Reset (restart game)` 等）：
+提供 26 条带语义的标签（4 个端口各 6 个游戏键 + 端口 0 的 Game Menu / Reset；
+如 `A -> MakeCode A (jump / OK)`、`Start -> Game Menu (in-game menu key)`、
+`Select -> Reset (restart game)`）：
 
 - 掌机 A/B 位置和 MakeCode 相反 → 把 "MakeCode A" 绑到物理 B 键，反之亦然
 - 想换个键开游戏菜单 / 重开游戏 → 把对应那条绑到别的物理键
@@ -676,8 +695,12 @@ functions.json 逐字节一致）。
 - `python tools/test_lifecycle.py` —— 生命周期。三连换游戏（unload → load →
   ...）、关闭游戏后 `dlclose` 核心库不崩、重置后音频采样峰值必须重新 > 0
   （`make_probe_cartridge.py --audio` 生成的发声探针卡带），外加描述符自检。
-- `libretro_host.py --dry` —— 描述符静态自检（必须恰好 1 条 Game Menu /
-  1 条 Reset、同一个键不得重复、不得发核心选项）。
+- 本地多人回归在 `tools/fixtures/golden-frames.txt`：`multi_probe.pxt64` 卡带
+  四个玩家的 A 各刷一种颜色（红/黄/绿/蓝），4 条末帧哈希分别断言端口 0-3
+  的 A 正确驱动 `controller.player1`~`player4`。卡带由
+  `python tools/make_multi_probe.py` 生成。
+- `libretro_host.py --dry` —— 描述符静态自检（4 个端口、每个 (端口,键) 不重复、
+  恰好 1 条 Game Menu / 1 条 Reset 且只在端口 0、不得发核心选项）。
 
 设计说明（含重置、卸载与重启后音频的实现）见 `docs/INPUT.md`。
 

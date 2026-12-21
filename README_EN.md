@@ -130,7 +130,7 @@ makecode_arcade/
 │   ├── libretro_host.py    Fake frontend host + descriptor static self-check (--dry)
 │   ├── ci_regress.sh / coverage.sh / fuzz_pxt.sh / retroarch_smoke.sh  Regression / coverage / fuzz / real-frontend smoke
 │   ├── test_buttons.py / test_lifecycle.py  Button & lifecycle regression
-│   ├── make_probe_cartridge.py / make_test_cartridge.py  Probe / synthetic cartridge generators
+│   ├── make_probe_cartridge.py / make_test_cartridge.py / make_multi_probe.py  Probe / synthetic / multiplayer cartridge generators
 │   ├── extract_png_meta.py Standalone .png cartridge decoder verification tool (pure Python stdlib)
 │   ├── gen_cia_assets.py   CIA asset generator; core_pc.py / check_pe.py / inspect_binary.py  artifact checks
 │   ├── fixtures/           Regression fixtures (golden last-frames / crash cartridges / corpus.json)
@@ -723,12 +723,34 @@ Default mapping (RetroPad → MakeCode):
 | START | Game Menu | The in-game menu (the small menu key on real hardware) |
 | SELECT | Reset | The small reset key on real hardware; press once to restart the game |
 
+### Local multiplayer (up to 4 players)
+
+The core supports 4 RetroPad ports, mapped to MakeCode Arcade's
+`controller.player1`–`player4`: plug in a 2nd/3rd/4th gamepad and the frontend
+assigns it to port 1/2/3. Games using multiplayer blocks
+(`controller.player2.A`, etc.) can then play on one screen. **Only cartridges
+with multiplayer logic need this** — single-player games are unaffected by
+extra gamepads.
+
+| Port | MakeCode player | Game buttons | System buttons |
+|---|---|---|---|
+| 0 | player1 | A/B/direction/menu | START=Game Menu, SELECT=Reset |
+| 1 | player2 | A/B/direction | none (system keys are port 0 only) |
+| 2 | player3 | A/B/direction | none |
+| 3 | player4 | A/B/direction | none |
+
+Port N's buttons are injected using MakeCode's official keycode layout (7 keys
+per player, player N = base + 7×N), matching the official emulator. Reset
+(SELECT) and the game menu (START) are global actions bound to port 0 only, so
+other players can't trigger them by accident.
+
 **The core ships zero core options** (Quick Menu → Options is empty). All
 button adjustments happen under Quick Menu → Controls, a page populated by
-the core's `SET_INPUT_DESCRIPTORS` with 8 semantic labels
-(`A -> MakeCode A (jump / OK)`,
+the core's `SET_INPUT_DESCRIPTORS` with 26 semantic labels (6 game buttons per
+port × 4, plus Game Menu / Reset on port 0 only; e.g.
+`A -> MakeCode A (jump / OK)`,
 `Start -> Game Menu (in-game menu key)`,
-`Select -> Reset (restart game)`, etc.):
+`Select -> Reset (restart game)`):
 
 - Handhelds often swap A/B relative to MakeCode → bind "MakeCode A" to the
   physical B button and vice versa
@@ -753,8 +775,14 @@ Automated regression:
   `dlclose`d after closing a game, and after a reset the audio sample peak
   must go above 0 again (using the sound probe cartridge from
   `make_probe_cartridge.py --audio`), plus a descriptor self-check.
-- `libretro_host.py --dry` — descriptor static self-check (exactly one
-  Game Menu and one Reset entry, no duplicated keys, no core options).
+- Multiplayer regression lives in `tools/fixtures/golden-frames.txt`: the
+  `multi_probe.pxt64` cartridge paints each player's A in a distinct color
+  (red/yellow/green/blue), and 4 last-frame hashes assert that ports 0-3 drive
+  `controller.player1`–`player4` correctly. Regenerate the cartridge with
+  `python tools/make_multi_probe.py`.
+- `libretro_host.py --dry` — descriptor static self-check (4 ports, no
+  duplicate (port,key) pairs, exactly one Game Menu and one Reset entry on
+  port 0 only, no core options).
 
 Design notes (including reset, unload, and post-restart audio) in
 `docs/INPUT.md`.

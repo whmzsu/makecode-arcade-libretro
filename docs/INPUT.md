@@ -26,29 +26,34 @@ v0.2.1 之前本项目只做了"读按键"，后两层的声明一个都没发 �
 ### 1. 输入描述符（`SET_INPUT_DESCRIPTORS`，load_game 时发）
 
 ```cpp
-struct { unsigned id; const char* desc; } kDesc[] = { ... };   // 固定表，8 条
-static struct retro_input_descriptor d[kCount + 1];            // +1 = terminator
+struct { unsigned id; const char* desc; } kDesc[] = { ... };        // 固定表，8 条
+static struct retro_input_descriptor d[kCount * kMaxPlayers + 1];   // 4 端口 + terminator
 ```
 
-标签写「RetroPad 键 → 游戏内功能」而不是 `Button A`：
+标签写「RetroPad 键 → 游戏内功能」而不是 `Button A`。本地多人后 **4 个端口
+各发一套**：端口 0 发 8 条（6 游戏键 + START/SELECT），端口 1-3 只发 6 个游戏键
+（系统键只绑端口 0）：
 
 ```
-port=0 id=  8 A       -> A -> MakeCode A (jump / OK)
-port=0 id=  0 B       -> B -> MakeCode B (back / cancel)
-port=0 id=  4 UP      -> D-Pad Up -> MakeCode Up
-port=0 id=  5 DOWN    -> D-Pad Down -> MakeCode Down
-port=0 id=  6 LEFT    -> D-Pad Left -> MakeCode Left
-port=0 id=  7 RIGHT   -> D-Pad Right -> MakeCode Right
-port=0 id=  3 START   -> Start -> Game Menu (in-game menu key)
-port=0 id=  2 SELECT  -> Select -> Reset (restart game)
+port=0 id=  8 A       -> A -> MakeCode A (jump / OK)      ┐
+port=0 id=  0 B       -> B -> MakeCode B (back / cancel)  │ 端口 0：
+port=0 id=  3 START   -> Start -> Game Menu (in-game menu key)  │ 6 游戏键 + 2 系统键
+port=0 id=  2 SELECT  -> Select -> Reset (restart game)   ┘
+port=1 id=  8 A       -> A -> MakeCode A (jump / OK)      ┐
+port=1 id=  0 B       -> B -> MakeCode B (back / cancel)  │ 端口 1-3：
+...（方向键 4 条）...                                      │ 各 6 个游戏键
+port=2 / port=3 同样 6 条                                 ┘
+共 26 条
 ```
 
 两条硬规则：
 
-1. **一个 RetroPad 键只能有一条描述符**。曾经因为"菜单键"可以配成 Start+Select
-   而发出两条同名 `Menu` 行，Controls 页就成了"两个 menu、没有 reset"。
+1. **同一个 (端口, RetroPad 键) 只能有一条描述符**。曾经因为"菜单键"可以配成
+   Start+Select 而发出两条同名 `Menu` 行，Controls 页就成了"两个 menu、没有 reset"。
+   4 端口后 A/B/方向键天然会在每个端口各出现一次，判重粒度必须是 `(port, id)` 而非全局 `id`。
 2. START 那条必须写 **Game Menu**（游戏内菜单），因为 RetroArch 自己还有一个
    **Menu Toggle**（呼出前端快速菜单）—— 两者同名会让玩家分不清哪个是哪个。
+   且它只在端口 0 发，端口 1-3 的 START/SELECT 不绑功能（重启/菜单是全局操作）。
 
 **坑**：数组必须给 terminator 留位（N+1）。参考项目写 `[8]` 存 7 条 + 空项，
 最后一条写到了数组外，踩掉相邻静态变量 —— 表现是 `video_cb` 变 NULL、画面
@@ -56,9 +61,30 @@ port=0 id=  2 SELECT  -> Select -> Reset (restart game)
 
 ### 2. 控制器类型（`SET_CONTROLLER_INFO`）
 
-声明端口 0 只有一种设备（`RETRO_DEVICE_JOYPAD`，标签 "MakeCode Arcade
-Gamepad"），Controls 页的 Device Type 才有正确选项。`retro_set_controller_port_device`
-记录实际设备，若是 `RETRO_DEVICE_NONE` 就整帧不读按键。
+声明端口 0-3 都是同一种设备（`RETRO_DEVICE_JOYPAD`，标签 "MakeCode Arcade
+Gamepad"），每个玩家的 Controls 页 Device Type 才有正确选项。
+`retro_set_controller_port_device` 按端口记录实际设备，若是 `RETRO_DEVICE_NONE`
+就整帧不读该端口。默认只有端口 0 启用（端口 1-3 = `NONE`），前端检测到手柄才
+打开对应端口——这样既不误读空端口，也让只设端口 0 的旧测试宿主行为不变。
+
+### 2b. 本地多人（端口 → 玩家键位分段）
+
+MakeCode Arcade 原生支持最多 4 个 controller，键位按玩家分段，每段 7 个 keycode
+（见官方 VM `mapKeyCode()`）：player1 = 1..7、player2 = 8..14、
+player3 = 15..21、player4 = 22..28。`push_button_edges()` 把端口 N 的按键
+key 加 `7*N` 偏移后发 `PXT_INTERNAL_KEY_*`，卡带里编译好的
+`controller.playerN` 逻辑就会响应——**runtime 和卡带格式都不用改**。
+
+| 端口 | MakeCode 玩家 | keycode | 系统键 |
+|---|---|---|---|
+| 0 | player1 | 1..7 | START=Game Menu、SELECT=Reset（全局） |
+| 1 | player2 | 8..14 | 无 |
+| 2 | player3 | 15..21 | 无 |
+| 3 | player4 | 22..28 | 无 |
+
+`g_prev_buttons[N]` 每端口独立边沿检测；MENU 只在端口 0 发，RESET 只认端口 0
+（不能被其他玩家误触重开游戏）。按 MakeCode 官方分段，player2-4 实际只用
+段内前 6 个键（方向+A+B），第 7 个是 player1 独有的菜单键。
 
 ### 3. 核心选项：没有
 
@@ -82,12 +108,12 @@ RetroPad 键"，玩家本来就只需要后者；两套开关同时存在时，�
 
 ```cpp
 g_bitmask = g_env(RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, nullptr);  // load_game 时问一次
-// 每帧：一次回调拿全部 16 个键，省掉 7 次 input_state 调用
-int16_t m = g_input_state(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_MASK);
+// 每帧、每个已启用端口：一次回调拿全部 16 个键，省掉 7 次 input_state 调用
+int16_t m = g_input_state(port, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_MASK);
 ```
 
 弱机上每帧 7 次跨模块回调不算小开销，支持就走位掩码。两条路径都保留
-（`g_bitmask` 为假时退回逐键查询），并都有测试覆盖。
+（`g_bitmask` 为假时退回逐键查询），按端口分别读，并都有测试覆盖。
 
 ## 三、验证方法
 
@@ -104,9 +130,18 @@ X、Y、L 未映射 → 仍是白底（不会误触发）
 位掩码路径:B→yellow   位掩码:SELECT→white
 ```
 
+**本地多人回归**：`tools/make_multi_probe.py` 生成 `multi_probe.pxt64` —— 四个玩家
+的 A 各刷一种颜色（P1 红 / P2 黄 / P3 绿 / P4 蓝）。`libretro_host.py --port=N
+--press=A` 把按键投到指定端口，`golden-frames.txt` 里 4 条末帧哈希断言端口 0-3
+的 A 分别驱动 `controller.player1`~`player4`。实测颜色：
+
+```
+无输入 white / port0→红 / port1→黄 / port2→绿 / port3→蓝
+```
+
 描述符本身另有静态自检（`libretro_host.py --dry` 的"输入配置自检"）：
-必须恰好 1 条 Game Menu、1 条 Reset、同一个 RetroPad 键不得重复出现、
-不得再发核心选项。
+端口必须是 0-3、同一个 (端口, 键) 不得重复、恰好 1 条 Game Menu、1 条 Reset
+（且都只在端口 0）、不得再发核心选项。
 
 「SELECT → white」就是 reset 生效的证据：探针游戏被重启，回到启动白底。
 连续重启用 `--press-at=60,110,160` 覆盖（3 次 HOST RESET 无崩溃，GC 堆回绕

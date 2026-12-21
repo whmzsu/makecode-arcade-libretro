@@ -161,15 +161,18 @@ static bool env_cb(unsigned cmd, void* data) {
             fail("SET_INPUT_DESCRIPTORS 传了 NULL 数组");
             return false;
         }
+        unsigned max_port = 0;
         while (n < 64 && d[n].description) {
-            if (d[n].port > 0) fail("描述符 port 超范围：%u", d[n].port);
+            if (d[n].port > 3) fail("描述符 port 超范围：%u", d[n].port);
             if (d[n].device != RETRO_DEVICE_JOYPAD)
                 fail("描述符 device 不是 JOYPAD：%u", d[n].device);
+            if (d[n].port > max_port) max_port = d[n].port;
             ++n;
         }
         if (n >= 64) fail("SET_INPUT_DESCRIPTORS 没有终止哨兵（越界读风险）");
         else if (n == 0) fail("SET_INPUT_DESCRIPTORS 一个描述符都没有");
-        else ok("SET_INPUT_DESCRIPTORS 终止哨兵正常（%d 条）", n);
+        else if (max_port != 3) fail("描述符只覆盖到 port %u（本地多人应有 4 端口）", max_port);
+        else ok("SET_INPUT_DESCRIPTORS 正常（%d 条，覆盖 4 端口）", n);
         return true;
     }
     case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO: {
@@ -192,7 +195,8 @@ static bool env_cb(unsigned cmd, void* data) {
         }
         if (n >= 8) fail("SET_CONTROLLER_INFO 没有终止哨兵（0.3.4 的崩溃点）");
         else if (n == 0) fail("SET_CONTROLLER_INFO 一个端口都没声明");
-        else ok("SET_CONTROLLER_INFO 终止哨兵正常（%d 个端口）", n);
+        else if (n < 4) fail("SET_CONTROLLER_INFO 只有 %d 个端口（本地多人应有 4 个）", n);
+        else ok("SET_CONTROLLER_INFO 正常（%d 个端口）", n);
         return true;
     }
     case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:

@@ -128,7 +128,21 @@ static bool g_game_loaded = false;
 static constexpr unsigned kMenuMask = 1u << RETRO_DEVICE_ID_JOYPAD_START;
 static constexpr unsigned kResetMask = 1u << RETRO_DEVICE_ID_JOYPAD_SELECT;
 static bool g_bitmask = false;      // 前端支持 RETRO_DEVICE_ID_JOYPAD_MASK
-static unsigned g_port_device = RETRO_DEVICE_JOYPAD;
+
+// 本地多人：MakeCode Arcade 原生支持最多 4 个 controller，键位按玩家分段，
+// 每段 7 个 keycode（player1 = 1..7，player2 = 8..14，player3 = 15..21，
+// player4 = 22..28；见官方 VM 的 mapKeyCode()）。core 把 RetroPad port N 的
+// 按键加 7*N 偏移后发 PXT_INTERNAL_KEY_*，卡带里编译好的 controller.playerN
+// 逻辑就会响应 —— runtime 和卡带格式都不用改。
+// 系统键（MENU=START / RESET=SELECT）只绑 port 0：菜单是全局的、重启更不能被 P2 误触。
+static constexpr unsigned kMaxPlayers = 4;
+static constexpr int kPlayerKeyStride = 7;
+// 默认只有 port 0 启用（RETRO_DEVICE_NONE = 前端尚未插入手柄）。真实前端在
+// 检测到手柄时才调 retro_set_controller_port_device 打开对应端口；这样既不误读
+// 未接手柄的空端口，也让只设 port 0 的旧测试宿主行为完全不变。
+static unsigned g_port_device[kMaxPlayers] = {
+    RETRO_DEVICE_JOYPAD, RETRO_DEVICE_NONE, RETRO_DEVICE_NONE, RETRO_DEVICE_NONE,
+};
 static bool g_prev_reset_down = false;
 
 // 索引色 → RGB565 调色板（真机 16 色调色板的占位，M2 换成引擎实际调色板）
@@ -151,7 +165,7 @@ static uint16_t g_fb[kScreenWidth * kScreenHeight];
 static int16_t g_audio[2 * 735];      // 立体声交错（音频回调格式）
 static int16_t g_audio_mono[735];     // VM 输出为 44.1kHz 单声道 S16
 static uint32_t g_bgra[kScreenWidth * kScreenHeight];
-static uint32_t g_prev_buttons = 0;
+static uint32_t g_prev_buttons[kMaxPlayers] = {};
 static int g_last_panic = 0;
 
 // ---- panic 显示化 --------------------------------------------------------
@@ -288,41 +302,52 @@ static void set_input_descriptors() {
     };
     constexpr int kCount = (int)(sizeof(kDesc) / sizeof(kDesc[0]));
 
-    static struct retro_input_descriptor d[kCount + 1];   // +1 = terminator
+    // 每个端口一套描述符。端口 1-3 只标 6 个游戏键：START/SELECT 是全局系统键，
+    // 只绑 port 0，标在别的端口上会让玩家以为 P2 能重启游戏（实际不生效）。
+    // 静态数组 + terminator： lifecycle 覆盖 env 调用，越界哨兵防踩内存。
+    static struct retro_input_descriptor d[kCount * kMaxPlayers + 1];
     std::memset(d, 0, sizeof(d));
-    for (int i = 0; i < kCount; ++i) {
-        d[i].port = 0;
-        d[i].device = RETRO_DEVICE_JOYPAD;
-        d[i].index = 0;
-        d[i].id = kDesc[i].id;
-        d[i].description = kDesc[i].desc;
+    int n = 0;
+    for (unsigned p = 0; p < kMaxPlayers; ++p) {
+        for (int i = 0; i < kCount; ++i) {
+            if (p != 0 && (kDesc[i].id == RETRO_DEVICE_ID_JOYPAD_START ||
+                           kDesc[i].id == RETRO_DEVICE_ID_JOYPAD_SELECT))
+                continue;
+            d[n].port = p;
+            d[n].device = RETRO_DEVICE_JOYPAD;
+            d[n].index = 0;
+            d[n].id = kDesc[i].id;
+            d[n].description = kDesc[i].desc;
+            ++n;
+        }
     }
-    d[kCount].id = 0;
-    d[kCount].description = nullptr; // terminator
+    d[n].id = 0;
+    d[n].description = nullptr; // terminator
 
     g_env(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, d);
-    log_printf(RETRO_LOG_INFO, "[MCA] input: %d descriptors sent\n", kCount);
+    log_printf(RETRO_LOG_INFO, "[MCA] input: %d descriptors for %u ports\n", n, kMaxPlayers);
 }
 
-// 声明端口 0 只支持 RetroPad：Controls 页的 "Device Type" 才有正确选项
+// 声明端口 0-3 都支持 RetroPad：Controls 页每个玩家的 "Device Type" 才有正确选项
 static void set_controller_info() {
     if (!g_env) return;
     static struct retro_controller_description types[2] = {};
     // 必须多一个终止项：libretro 的 RETRO_ENVIRONMENT_SET_CONTROLLER_INFO 数组
-    // 按 port 顺序读到 types == nullptr 才停（前端不会另收长度）。只给
-    // infos[1] 时，前端/测试宿主会越界读 infos[1].types；栈上残留可能
-    // 正好是某个字符串常量的内容，被当成指针解引用 -> SIGSEGV。
+    // 按 port 顺序读到 types == nullptr 才停（前端不会另收长度）。少给终止项时，
+    // 前端/测试宿主会越界读残留内存当指针解引用 -> SIGSEGV。
     // 2026-11-07 在 tool69 上由 gcc 12 干净构建复现（残留 0x65646f43656b614d
     // 即小端 "MakeCode"），zig/clang 产物只是那块内存恰好为 0 才没暴露。
-    static struct retro_controller_info infos[2] = {};
+    static struct retro_controller_info infos[kMaxPlayers + 1] = {};
     types[0].desc = "MakeCode Arcade Gamepad";
     types[0].id = RETRO_DEVICE_JOYPAD;
     types[1].desc = nullptr;
     types[1].id = 0;
-    infos[0].types = types;
-    infos[0].num_types = 1;
-    infos[1].types = nullptr;
-    infos[1].num_types = 0;
+    for (unsigned p = 0; p < kMaxPlayers; ++p) {
+        infos[p].types = types;
+        infos[p].num_types = 1;
+    }
+    infos[kMaxPlayers].types = nullptr;   // 终止哨兵
+    infos[kMaxPlayers].num_types = 0;
     g_env(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO, infos);
 }
 
@@ -419,9 +444,10 @@ void retro_get_system_av_info(struct retro_system_av_info* info) {
 }
 
 void retro_set_controller_port_device(unsigned port, unsigned device) {
-    if (port != 0) return; // 单人：只有端口 0
-    g_port_device = device;
-    log_printf(RETRO_LOG_INFO, "[MCA] port 0 device -> %u (%s)\n", device,
+    if (port >= kMaxPlayers) return; // 本地多人：端口 0-3
+    g_port_device[port] = device;
+    g_prev_buttons[port] = 0;        // 换设备时清边沿状态，避免误发一次抬起
+    log_printf(RETRO_LOG_INFO, "[MCA] port %u device -> %u (%s)\n", port, device,
                device == RETRO_DEVICE_JOYPAD ? "RetroPad"
                : device == RETRO_DEVICE_NONE ? "none"
                                              : "unsupported");
@@ -510,7 +536,7 @@ bool retro_load_game(const struct retro_game_info* game) {
     }
 
     g_frame = 0;
-    g_prev_buttons = 0;
+    std::memset(g_prev_buttons, 0, sizeof(g_prev_buttons));
     g_last_panic = 0;
 
     const uint8_t* data = static_cast<const uint8_t*>(game->data);
@@ -553,7 +579,7 @@ void retro_unload_game(void) {
     vm_stop();
     g_game_loaded = false;
     g_frame = 0;
-    g_prev_buttons = 0;
+    std::memset(g_prev_buttons, 0, sizeof(g_prev_buttons));
     g_prev_reset_down = false;
     g_last_panic = 0;
 }
@@ -568,7 +594,7 @@ void retro_unload_game(void) {
 // 这是官方 vmStartFromUser() 的同一套机制，只是触发点不同。
 void retro_reset(void) {
     g_frame = 0;
-    g_prev_buttons = 0;
+    std::memset(g_prev_buttons, 0, sizeof(g_prev_buttons));
     g_prev_reset_down = false;
     g_last_panic = 0;
     std::memset(g_audio, 0, sizeof(g_audio));
@@ -608,12 +634,13 @@ void render_test_frame() {
 // 读一次前端的按键状态，返回 RetroPad id 位掩码。
 // 前端支持 RETRO_DEVICE_ID_JOYPAD_MASK 时一次回调拿全部按键，
 // 否则逐键查询（每帧 12 次跨模块调用，弱机上有差别）。
-static unsigned read_joypad_mask() {
+static unsigned read_joypad_mask(unsigned port) {
     if (!g_input_state) return 0;
-    if (g_port_device == RETRO_DEVICE_NONE) return 0; // 前端把端口关掉了
+    if (port >= kMaxPlayers) return 0;
+    if (g_port_device[port] == RETRO_DEVICE_NONE) return 0; // 前端把这个端口关掉了
 
     if (g_bitmask) {
-        const int16_t m = g_input_state(0, RETRO_DEVICE_JOYPAD, 0,
+        const int16_t m = g_input_state(port, RETRO_DEVICE_JOYPAD, 0,
                                         RETRO_DEVICE_ID_JOYPAD_MASK);
         return static_cast<unsigned>(static_cast<uint16_t>(m));
     }
@@ -629,7 +656,7 @@ static unsigned read_joypad_mask() {
     };
     unsigned mask = 0;
     for (const unsigned id : kIds)
-        if (g_input_state(0, RETRO_DEVICE_JOYPAD, 0, id)) mask |= 1u << id;
+        if (g_input_state(port, RETRO_DEVICE_JOYPAD, 0, id)) mask |= 1u << id;
     return mask;
 }
 
@@ -648,16 +675,22 @@ static uint32_t map_buttons(unsigned jp) {
 }
 
 // RetroPad 掩码 → 街机按键编号（platform.h KEY_*，与官方 Key 枚举一致）
-void push_button_edges(uint32_t cur, uint32_t prev) {
+// port N 的 key 加 7*N 偏移：port 0 发 1..7（player1），port 1 发 8..14（player2），
+// 依此类推，正好对上 MakeCode Arcade 官方的 controller.playerN 键位分段。
+// MENU 只在 port 0 发（全局游戏内菜单），其余端口的 START 在这里被跳过。
+void push_button_edges(uint32_t cur, uint32_t prev, unsigned port) {
     static const struct { uint32_t mask; int key; } kMap[] = {
         {BTN_A, KEY_A},     {BTN_B, KEY_B},
         {BTN_LEFT, KEY_LEFT}, {BTN_RIGHT, KEY_RIGHT},
         {BTN_UP, KEY_UP},   {BTN_DOWN, KEY_DOWN},
         {BTN_MENU, KEY_MENU},
     };
+    const int key_offset = static_cast<int>(port) * kPlayerKeyStride;
     const uint32_t changed = cur ^ prev;
     for (const auto& m : kMap) {
-        if (changed & m.mask) vm_raise_key(m.key, (cur & m.mask) != 0);
+        // MENU 是全局游戏内菜单，只有 port 0 有；P2-P4 的 START 不发任何键。
+        if (m.mask == BTN_MENU && port != 0) continue;
+        if (changed & m.mask) vm_raise_key(m.key + key_offset, (cur & m.mask) != 0);
     }
 }
 
@@ -718,12 +751,13 @@ void retro_run(void) {
     }
 
     if (runtime_available()) {
-        const unsigned jp = read_joypad_mask();
+        // 重置键只认 port 0：全局操作，不能被 P2-P4 误触重启。
+        const unsigned jp0 = read_joypad_mask(0);
 
         // 重置键：上升沿触发 VM 重启（真机右侧的 reset 小键）。
         // VM 没有 stop 接口，这里走 runtime 里 systemReset() 的重启路径，
         // 线程退出后由 vm_poll_restart() 用原始镜像重新启动。
-        const bool reset_down = (jp & kResetMask) != 0;
+        const bool reset_down = (jp0 & kResetMask) != 0;
         if (reset_down && !g_prev_reset_down) {
             log_printf(RETRO_LOG_INFO, "[MCA] reset button -> restarting game\n");
             vm_request_reset();
@@ -732,16 +766,19 @@ void retro_run(void) {
 
         if (vm_poll_restart()) {
             // 重启那一刻：VM 线程刚创建，画面/音频还没产出
-            g_prev_buttons = 0;
+            std::memset(g_prev_buttons, 0, sizeof(g_prev_buttons));
             g_last_panic = 0;
             std::memset(g_audio, 0, sizeof(g_audio));
             std::memset(g_fb, 0, sizeof(g_fb));
         }
 
         if (!reset_pending()) {
-            const uint32_t buttons = map_buttons(jp);
-            push_button_edges(buttons, g_prev_buttons);
-            g_prev_buttons = buttons;
+            // 每个端口独立读、独立边沿检测，发各自玩家段的 keycode。
+            for (unsigned port = 0; port < kMaxPlayers; ++port) {
+                const uint32_t buttons = map_buttons(read_joypad_mask(port));
+                push_button_edges(buttons, g_prev_buttons[port], port);
+                g_prev_buttons[port] = buttons;
+            }
         }
 
         // 重启等待期间**也必须继续拉帧**。上游 pxt 的屏幕是"生产者等消费者"
