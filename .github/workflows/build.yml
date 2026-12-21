@@ -1167,7 +1167,7 @@ jobs:
   # ------------------------------------------- macOS 真机加载 + 像素验证
   # 上面那个 macos job 是"真 clang 编不编得过"的实验（continue-on-error），
   # 这里验证的是**发版口径的产物**：zig 交叉编出的 dylib，在 GitHub 官方
-  # macOS runner 上真 dlopen + 跑 golden 三例。这是 macOS 产物第一次在真实
+  # macOS runner 上真 dlopen + 跑 golden 全 72 例。这是 macOS 产物第一次在真实
   # 系统上加载——其余平台都做过 dlopen 冒烟，唯独 macOS 只有静态架构检查。
   #
   # 分两条 runner 而不是一条 universal：macos-15 是 Apple Silicon（arm64），
@@ -1212,11 +1212,11 @@ jobs:
           file "$dylib" | grep -q "Mach-O 64-bit.*$want" \
             || { echo "::error::dylib 架构不是 $want"; exit 1; }
 
-      # golden 三例 + --reinit 三轮的断言都收在 tools/macos_verify.sh：
+      # golden 全 72 例 + --reinit 三轮的断言都收在 tools/macos_verify.sh：
       # 纯 ctypes.CDLL，macOS 自带 python3 即可。独立脚本而非内联 run: |
       # 是为了绕开 macOS /bin/bash 3.2 对块标量里中文注解紧贴 $var 的解析异常
       # （首次实跑踩过：报 unbound variable，但断言其实全过）。
-      - name: dlopen + golden 三例 + --reinit 三轮
+      - name: dlopen + golden 全 72 例 + --reinit 三轮
         run: bash tools/macos_verify.sh out/macos-verify/makecode_arcade_libretro.dylib
 
       - uses: actions/upload-artifact@v4
