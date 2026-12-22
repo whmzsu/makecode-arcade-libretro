@@ -19,4 +19,4 @@ sudo systemctl restart emulationstation
 sleep 3
 echo "ES: $(systemctl is-active emulationstation)"
 echo "installed $N theme(s)"
-find "$B" -iname '*makecode*' -type f | wc -l | xargs echo "total makecode assets on device:"
+find -L "$B" -iname '*makecode*' -type f | wc -l | xargs echo "total makecode assets on device:"
