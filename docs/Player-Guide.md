@@ -211,6 +211,21 @@ On Windows, download the portable package and unzip; drag a `.png` onto `cartcon
 
 > Tip: RetroArch itself also has a "open Quick Menu" hotkey (which may also be bound to Start/Select by default). If pressing Start also pops up the RetroArch menu, go to **Settings → Input → Hotkeys** and rebind or set Menu Toggle to none.
 
+### Local multiplayer (2-4 players, one device)
+
+The core supports **4 RetroPad ports**, mapped to `controller.player1` through `controller.player4` in the game. RetroArch's "Port 1-4" are exactly these four players. **The cartridge must contain multiplayer logic** (such as the official four-player Galga); a single-player game won't become multiplayer just because four pads are connected.
+
+| Step | What to do |
+|---|---|
+| 1 | Connect the pads, open **Quick Menu → Controls** during play, and confirm **Device Type is Joypad** for each port |
+| 2 | Only Port 1 is enabled by default; set Port 2-4 to Joypad in the front-end manually (otherwise those pads do nothing) |
+| 3 | To move with a stick, set **Analog to Digital Type = Left Analog** once per port (see the stick tip above) |
+| 4 | Load a multiplayer cartridge — all four pads work at once |
+
+All four players have A / B / D-pad directions. **START (menu) and SELECT (reset) only work on Port 1**; Port 2-4 ignore them — intentional, so nobody accidentally resets the whole game.
+
+> **Official four-player cartridge**: `Galga4P-official.pxt64`, built from the Galga project on MakeCode's official multiplayer page. It opens with `Ask your friends to join / Then press A` — **Port 1 presses A first** to start, then the others press their own A to join. Generate it with `tools/make_official_multiplayer.py`.
+
 ---
 
 ## 7. Common operations
