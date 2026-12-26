@@ -17,6 +17,12 @@
 #   可用 CARTS_DIR=... 覆盖；缺失的卡带跳过并提示。
 # 输出：<outdir>/throughput.csv（name,run,fps,finalhash），屏幕打印每卡带中位数。
 #   末帧哈希一并记录：吞吐再高，画面和 golden 不一致也没有意义。
+#
+# 口径提醒（2026-12-23）：本脚本用 Python 宿主 libretro_host.py --turbo，
+#   默认 bitmask=false 且只做 port0 轮询以外的 Python 回调；跨 core 版本做
+#   吞吐对比时，Python 回调开销会随每帧次数放大（0.3.12 四端口轮询时尤其
+#   明显，曾造成 -3.8% 中位误判）。跨版本性能结论以原生 C 宿主
+#   tools/mca_host_android.c（--wall，仅 port0）为准，本脚本仅供同口径历史对照。
 set -u
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -26,8 +32,7 @@ REPEATS=${3:-3}
 OUT=${4:-out/bench}
 HOST="$ROOT/tools/libretro_host.py"
 
-# 找卡带目录
-CARTS_DIR=""
+# 找卡带目录（保留环境变量传入的 CARTS_DIR，不要在此清空）
 for d in "${CARTS_DIR:-}" "$ROOT/out/testcarts" "$ROOT/tools/fixtures" "$HOME/makecode"; do
     [ -n "$d" ] || continue
     if [ -f "$d/arcade-cube-land.pxt64" ] || [ -f "$d/ping.pxt64" ]; then

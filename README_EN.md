@@ -649,6 +649,13 @@ is game-agnostic; functions.json is byte-identical).
 > **Just want to play, no technical details?** See the player guide:
 > - 中文（小白版）：[`docs/玩家指南.md`](docs/玩家指南.md)
 > - English (beginner edition): [`docs/Player-Guide.md`](docs/Player-Guide.md)
+>
+> On ArkOS / EmulationStation handhelds, to add the MakeCode Arcade system icon
+> and theme artwork: download `mca-es-themes-v1.zip` from
+> [es-themes-v1](https://github.com/whmzsu/makecode-arcade-libretro/releases/tag/es-themes-v1),
+> unzip it on the device and run `bash install.sh` (adds the ES system entry,
+> artwork for already-installed themes, checks for the core, and restarts ES;
+> covers 9 themes).
 
 > **The core only runs `.pxt64` bytecode, and the file browser only lists
 > `.pxt64`.** A `.png` cartridge contains only **source code** (meta +

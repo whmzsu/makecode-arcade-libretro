@@ -594,6 +594,10 @@ functions.json 逐字节一致）。
 > - 中文（小白版）：[`docs/玩家指南.md`](docs/玩家指南.md)
 > - English (beginner edition): [`docs/Player-Guide.md`](docs/Player-Guide.md)
 >
+> ArkOS / EmulationStation 掌机想补 MakeCode Arcade 的系统图标与主题素材：
+> 下载 [es-themes-v1](https://github.com/whmzsu/makecode-arcade-libretro/releases/tag/es-themes-v1)
+> 的 `mca-es-themes-v1.zip`，解压后在掌机运行 `bash install.sh`（自动补 ES 入口、已装主题素材、检测核心并重启 ES；覆盖 9 套主题）。
+>
 > 本地开发相关：3DS/Vita 真机测试见 [`docs/3DS-VITA-TEST.md`](docs/3DS-VITA-TEST.md)，
 > Switch 见 [`docs/SWITCH-BUILD.md`](docs/SWITCH-BUILD.md)，
 > tool69 工具机脚本归档在 [`tools/tool69/`](tools/tool69/)，

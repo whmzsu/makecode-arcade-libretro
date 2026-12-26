@@ -186,6 +186,22 @@ opcode 函数指针分派 `opcodes[op](ctx, arg)`）——cubeland 逻辑重、�
 通用验证铁律不变：golden 三例逐位一致 + 全卡带 sweep + 吞吐基线对比
 （78P01 口径 ping ≥1200 / Blocky ~343 / cubeland ~104 fps）。
 
+### 测量口径修正（2026-12-23，k36 0.3.12 vs 0.3.11）
+
+**跨版本吞吐对比一律以原生 C 宿主 `tools/mca_host_android.c`（`--wall`，仅 port0）
+为基准**，Python 宿主 `libretro_host.py --turbo` 的数字只作同口径历史对照：
+
+- Python 宿主默认 `bitmask=false`、且给 4 个端口都 `set_controller_port_device(JOYPAD)`。
+  0.3.12 新增四端口轮询后，每帧变成 56 次 Python 回调（0.3.11 仅 port0 的 14 次），
+  纯宿主开销使 0.3.12 显得全面变慢：66 卡扫描中位 **-3.8%**、50/65 张下降，
+  高速卡带最多 -16%，而 9 fps 慢卡两版持平——典型的每帧固定开销特征。
+- RetroArch 是 C 回调 + `bitmask=1`，不存在这份开销；原生 C 宿主同口径交替复测
+  （k36，3000 帧）0.3.12 与 0.3.11 持平：ping ~992 vs 984、Blocky ~340 vs 345、
+  cubeland ~97 vs 100 fps；`arcade-jumpy-platformer` 三版（0.3.10/0.3.11/0.3.12）
+  均在 289–299 fps，约 4.8× 的 60fps 余量。
+- 因此 0.3.12 无实质性能回归；`tools/bench_throughput.sh` 的环境变量 `CARTS_DIR`
+  覆盖 bug 已在同日修复（脚本开头误清空该变量）。
+
 ## 已知限制
 
 - 3DS/Vita 是静态链接（无 dlopen）、无 Python 宿主、`--turbo` 口径不适用，
